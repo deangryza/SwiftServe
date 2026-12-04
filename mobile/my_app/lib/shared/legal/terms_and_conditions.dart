@@ -1,9 +1,9 @@
-/// User-supplied policy text. Preserve placeholders until the owner provides them.
+/// Shared policy text displayed during registration and in Settings.
 const swiftServeTermsAndConditions = r'''# SWIFTSERVE
 ## TERMS AND CONDITIONS
 
-**Effective Date:** [Insert Date]  
-**Last Updated:** [Insert Date]
+**Effective Date:** November 14, 2026
+**Last Updated:** November 14, 2026
 
 Welcome to SwiftServe!
 
@@ -17,7 +17,7 @@ For purposes of these Terms and Conditions:
 
 - **SwiftServe, "we," "our," or "us"** refers to the operator and administrator of the SwiftServe platform.
 - **User** refers to any individual who accesses or uses SwiftServe.
-- **Requester** refers to a user who posts a task and seeks assistance.
+- **Requester (Client)** refers to a user who posts a task and seeks assistance. The application uses "Client" for this role.
 - **Worker** refers to a user who offers to perform or accepts a task.
 - **Task** refers to a short-term, non-professional activity posted through SwiftServe.
 - **Booking** refers to an arrangement between a requester and a worker regarding a task.
@@ -377,10 +377,9 @@ Any disputes shall be handled by the appropriate courts or authorities having ju
 
 For questions, complaints, account concerns, or reports:
 
-**SwiftServe Support**  
-Email: [Insert Official Support Email]  
-Website: [Insert Official Website]  
-Privacy Contact: [Insert Privacy Contact]
+**SwiftServe Project Team**
+
+During the project demonstration, please raise support and privacy concerns directly with the SwiftServe project team.
 
 Users may also report concerns through the application's available reporting functionality.
 

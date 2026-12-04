@@ -250,6 +250,16 @@ class BookingFeeProgressCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(request.errandStage!.label, style: theme.textTheme.bodySmall),
           ],
+          if (request.status == ServiceRequestStatus.cancelled &&
+              (request.cancelReason ?? '').isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Cancelled: ${request.cancelReason}'
+              '${(request.cancelNote ?? '').isEmpty ? '' : ' · ${request.cancelNote}'}',
+              key: const ValueKey('booking-cancel-reason'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
           const SizedBox(height: 18),
           Semantics(
             label: 'Booking progress: $status',

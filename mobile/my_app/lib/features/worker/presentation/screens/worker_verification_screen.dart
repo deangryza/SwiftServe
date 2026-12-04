@@ -14,6 +14,7 @@ import '../../../../shared/repositories/verification_repository.dart';
 import '../../../../shared/repositories/document_review_repository.dart';
 import '../../../../shared/repositories/profile_repository.dart';
 import '../../../../shared/widgets/action_confirmation_dialog.dart';
+import '../../../../shared/widgets/circle_icon_button.dart';
 import '../models/worker_verification_ui_state.dart';
 import 'face_capture_screens.dart';
 import 'national_id_capture_screen.dart';
@@ -196,17 +197,74 @@ class _WorkerVerificationScreenState extends State<WorkerVerificationScreen> {
         }
       },
       child: Scaffold(
+        backgroundColor: _pageBackground(context),
         appBar: AppBar(
-          title: const Text(
-            'Verification',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          backgroundColor: _pageBackground(context),
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leadingWidth: 64,
+          centerTitle: false,
+          titleSpacing: 4,
+          automaticallyImplyLeading: false,
+          leading: (ModalRoute.of(context)?.canPop ?? false)
+              ? CircleIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: () => Navigator.maybePop(context),
+                )
+              : null,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Verification',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'SWIFT',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.yellow,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                    child: const Text(
+                      'SERVE',
+                      style: TextStyle(
+                        color: AppTheme.ink,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           actions: [
-            IconButton(
-              tooltip: 'Sign out',
-              onPressed: _submitting ? null : _handleSignOut,
-              icon: const Icon(Icons.logout),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: CircleIconButton(
+                tooltip: 'Sign out',
+                onPressed: _submitting ? null : _handleSignOut,
+                icon: Icons.logout,
+              ),
             ),
           ],
         ),
@@ -1243,26 +1301,61 @@ class _VerificationStatusView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 48),
-              Icon(icon, size: 80, color: context.themeInk),
-              const SizedBox(height: 24),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+              Material(
+                color: dark ? const Color(0xFF2C2C2C) : Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(
+                    color: dark ? const Color(0xFF494949) : AppTheme.line,
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: const BoxDecoration(
+                          color: AppTheme.yellow,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(icon, size: 36, color: AppTheme.ink),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        description,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: dark
+                              ? const Color(0xFFB8B8B8)
+                              : AppTheme.muted,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(description, textAlign: TextAlign.center),
-              if (action != null) ...[const SizedBox(height: 28), action!],
+              if (action != null) ...[const SizedBox(height: 16), action!],
             ],
           ),
         ),
@@ -1270,6 +1363,11 @@ class _VerificationStatusView extends StatelessWidget {
     );
   }
 }
+
+Color _pageBackground(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xFF171717)
+    : const Color(0xFFF7F7F7);
 
 class _PreparationItem extends StatelessWidget {
   const _PreparationItem({

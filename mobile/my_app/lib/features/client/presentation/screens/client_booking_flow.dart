@@ -11,6 +11,7 @@ import '../../../../shared/repositories/service_request_repository.dart';
 import '../../../../shared/screens/public_profile_screen.dart';
 import '../../../../shared/services/client_theme_controller.dart';
 import '../../../../shared/widgets/action_confirmation_dialog.dart';
+import '../../../../shared/widgets/cancel_reason_dialog.dart';
 import '../../../../shared/widgets/booking_details_cards.dart';
 import '../../../../shared/widgets/live_profile_avatar.dart';
 import '../../../../shared/widgets/worker_rating_summary.dart';
@@ -763,7 +764,30 @@ class _ApplicationsList extends StatelessWidget {
         return const Center(child: CircularProgressIndicator());
       }
       final normalizedQuery = query.trim().toLowerCase();
-      var applications = snapshot.data!;
+      // Workers who withdrew are no longer candidates.
+      var applications = snapshot.data!
+          .where((a) => a.status != ServiceApplicationStatus.withdrawn)
+          .toList();
+      if (request.workerId != null) {
+        applications = applications
+            .where(
+              (application) =>
+                  application.workerId == request.workerId &&
+                  application.status == ServiceApplicationStatus.accepted,
+            )
+            .toList();
+        if (applications.isEmpty) {
+          applications = [
+            ServiceApplication(
+              workerId: request.workerId!,
+              workerName: request.workerName ?? 'Worker',
+              requestId: request.id,
+              clientId: request.clientId,
+              status: ServiceApplicationStatus.accepted,
+            ),
+          ];
+        }
+      }
       applications = applications
           .where(
             (application) =>
@@ -1014,18 +1038,22 @@ class _ClientBookingDetailsScreenState
   }
 
   Future<void> _cancel(ServiceRequest request) async {
-    final confirmed = await showActionConfirmation(
+    final choice = await showCancelReasonDialog(
       context,
       title: 'Cancel this booking?',
       message:
-          'Are you sure you want to cancel ${request.title}? This action cannot be undone.',
+          'Why are you cancelling ${request.title}? This action cannot be undone.',
+      reasons: clientCancelReasons,
       confirmLabel: 'Cancel booking',
-      icon: Icons.event_busy_outlined,
     );
-    if (!confirmed || _saving) return;
+    if (choice == null || _saving || !mounted) return;
     setState(() => _saving = true);
     try {
-      await ServiceRequestRepository().cancel(request: request);
+      await ServiceRequestRepository().cancel(
+        request: request,
+        reason: choice.reason,
+        note: choice.note,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,

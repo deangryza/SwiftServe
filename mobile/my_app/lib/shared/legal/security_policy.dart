@@ -1,9 +1,9 @@
-/// User-supplied policy text; retain placeholders until the owner supplies them.
+/// Shared policy text displayed during registration and in Settings.
 const swiftServeSecurityPolicy = r'''# SWIFTSERVE
 ## SECURITY POLICY
 
-**Effective Date:** [Insert Date]  
-**Last Updated:** [Insert Date]
+**Effective Date:** November 14, 2026
+**Last Updated:** November 14, 2026
 
 SwiftServe is committed to protecting user accounts, personal information, application data, and platform infrastructure.
 
@@ -287,7 +287,7 @@ Please provide:
 
 Do not include passwords, authentication tokens, private keys, or unnecessary personal information in security reports.
 
-**Security Contact:** [Insert Official Security Email]
+**Security Contact:** During the project demonstration, report security concerns directly to the SwiftServe project team.
 
 SwiftServe may request additional information to investigate a report.
 
@@ -363,14 +363,11 @@ Updated versions may be published through the application or official communicat
 
 For security concerns, suspected vulnerabilities, or unauthorized access:
 
-**SwiftServe Security Team**  
-Email: [Insert Official Security Email]
+**SwiftServe Project Team**
 
-**Privacy Contact:** [Insert Privacy Contact]
+During the project demonstration, please raise security, privacy, and application support concerns directly with the SwiftServe project team.
 
-**Application Support:** [Insert Official Support Email]
-
-Reports should be submitted through official SwiftServe communication channels.
+For concerns about a task or another user's conduct, use the application's available reporting functionality. Do not include passwords or unnecessary personal information in reports.
 
 ## 19. ACKNOWLEDGMENT
 

@@ -721,10 +721,17 @@ class ServiceRequestRepository {
   }
 
   /// Cancels a client's booking and lets the assigned worker know.
-  Future<void> cancel({required ServiceRequest request}) async {
+  Future<void> cancel({
+    required ServiceRequest request,
+    required String reason,
+    String note = '',
+  }) async {
     await _firestore.collection('service_requests').doc(request.id).update({
       'status': ServiceRequestStatus.cancelled.name,
       'cancelledAt': FieldValue.serverTimestamp(),
+      'cancelReason': reason,
+      if (note.trim().isNotEmpty) 'cancelNote': note.trim(),
+      'cancelledBy': request.clientId,
     });
     final workerId = request.workerId;
     if (workerId == null || workerId.isEmpty) return;
@@ -734,7 +741,37 @@ class ServiceRequestRepository {
       requestId: request.id,
       type: 'bookingCancelled',
       title: 'Booking cancelled',
-      body: '${request.clientName} cancelled ${request.title}.',
+      body: '${request.clientName} cancelled ${request.title}. Reason: $reason',
+    );
+  }
+
+  /// Withdraws the signed-in worker's pending application and tells the
+  /// client. A withdrawn application cannot be re-sent for the same post.
+  Future<void> withdrawApplication({
+    required ServiceRequest request,
+    required String workerId,
+    required String workerName,
+    required String reason,
+    String note = '',
+  }) async {
+    await _firestore
+        .collection('service_requests')
+        .doc(request.id)
+        .collection('applications')
+        .doc(workerId)
+        .update({
+          'status': ServiceApplicationStatus.withdrawn.name,
+          'withdrawnAt': FieldValue.serverTimestamp(),
+          'withdrawReason': reason,
+          if (note.trim().isNotEmpty) 'withdrawNote': note.trim(),
+        });
+    await _notify(
+      recipientId: request.clientId,
+      senderId: workerId,
+      requestId: request.id,
+      type: 'applicationWithdrawn',
+      title: 'Application withdrawn',
+      body: '$workerName withdrew from ${request.title}. Reason: $reason',
     );
   }
 

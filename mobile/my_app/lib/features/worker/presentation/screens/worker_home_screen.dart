@@ -851,7 +851,7 @@ class _WorkerRequestFilter extends StatelessWidget {
                     ),
                     child: Text(
                       filter == WorkerDashboardRequestFilter.recent
-                          ? 'Recent'
+                          ? 'All'
                           : 'Nearby',
                       style: TextStyle(
                         color: active ? Colors.white : palette.text,
@@ -1560,6 +1560,7 @@ class _WorkerBookingsEmptyState extends StatelessWidget {
     ServiceApplicationStatus.accepted => ('ACCEPTED', AppTheme.ink),
     ServiceApplicationStatus.rejected => ('REJECTED', AppTheme.ink),
     ServiceApplicationStatus.pending => ('PENDING', AppTheme.ink),
+    ServiceApplicationStatus.withdrawn => ('WITHDRAWN', AppTheme.ink),
   };
 }
 

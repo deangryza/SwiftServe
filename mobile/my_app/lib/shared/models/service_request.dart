@@ -102,6 +102,8 @@ class ServiceRequest {
     this.areaLongitude,
     this.workerId,
     this.workerName,
+    this.cancelReason,
+    this.cancelNote,
     this.schedule,
     this.scheduleFrom,
     this.scheduleTo,
@@ -133,6 +135,10 @@ class ServiceRequest {
   final double? areaLongitude;
   final String? workerId;
   final String? workerName;
+
+  /// Why the client cancelled, when they gave a reason.
+  final String? cancelReason;
+  final String? cancelNote;
   final DateTime? schedule;
   final DateTime? scheduleFrom;
   final DateTime? scheduleTo;
@@ -263,6 +269,8 @@ class ServiceRequest {
       areaLongitude: areaPosition?.longitude,
       workerId: data['workerId']?.toString(),
       workerName: data['workerName']?.toString(),
+      cancelReason: data['cancelReason']?.toString(),
+      cancelNote: data['cancelNote']?.toString(),
       schedule: (data['schedule'] as Timestamp?)?.toDate(),
       scheduleFrom:
           (data['scheduleFrom'] as Timestamp?)?.toDate() ??

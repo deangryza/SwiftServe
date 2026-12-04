@@ -59,8 +59,13 @@ void main() {
   });
 
   group('settings role tile', () {
-    Future<void> pumpSettings(WidgetTester tester, AppUser? profile) =>
-        tester.pumpWidget(
+    Future<void> pumpSettings(WidgetTester tester, AppUser? profile) {
+      // Tall enough that the Account section is built without scrolling.
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(430, 1400);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      return tester.pumpWidget(
           MaterialApp(
             home: SwiftServeSettingsScreen(
               darkModeTitle: 'Dark mode',
@@ -70,6 +75,7 @@ void main() {
             ),
           ),
         );
+    }
 
     testWidgets('offers to become a worker for client-only accounts', (
       tester,

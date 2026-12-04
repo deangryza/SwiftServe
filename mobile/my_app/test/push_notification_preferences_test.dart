@@ -44,18 +44,14 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        for (final key in ['enabled', 'chats', 'activities', 'system']) {
-          final card = tester.widget<Material>(
-            find.byKey(ValueKey('notification-card-$key')),
-          );
-          final shape = card.shape! as RoundedRectangleBorder;
-          expect(shape.borderRadius, BorderRadius.circular(18));
-          expect(
-            shape.side.color,
-            dark ? const Color(0xFF494949) : AppTheme.line,
-          );
-          expect(card.color, dark ? const Color(0xFF2C2C2C) : Colors.white);
-        }
+        final card = tester.widget<Material>(
+          find.byKey(const ValueKey('notification-card')),
+        );
+        final shape = card.shape! as RoundedRectangleBorder;
+        expect(shape.borderRadius, BorderRadius.circular(18));
+        expect(shape.side.color, dark ? const Color(0xFF494949) : AppTheme.line);
+        expect(card.color, dark ? const Color(0xFF2C2C2C) : Colors.white);
+        expect(find.text('ALERT ME ABOUT'), findsOneWidget);
         expect(find.byType(SwitchListTile), findsNWidgets(3));
         for (final tile in tester.widgetList<SwitchListTile>(
           find.byType(SwitchListTile),
@@ -63,7 +59,7 @@ void main() {
           // Push is on by default, so the switches can be changed.
           expect(tile.onChanged, isNotNull);
         }
-        final system = find.text('System notification settings');
+        final system = find.text('Phone notification settings');
         await tester.ensureVisible(system);
         await tester.pumpAndSettle();
         await tester.tap(system);
