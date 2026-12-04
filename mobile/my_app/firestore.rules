@@ -81,7 +81,8 @@ service cloud.firestore {
           'cancelledAt', 'ongoingAt', 'completedAt', 'modality',
           'dropoffLocation', 'dropoffAreaPosition', 'errandItems',
           'itemCostEstimate', 'distanceKm', 'errandStage', 'pickedUpAt',
-          'deliveringAt', 'updatedAt'
+          'deliveringAt', 'updatedAt', 'cancelReason', 'cancelNote',
+          'cancelledBy'
         ])
         && data.clientId is string
         && data.clientId.size() > 0
@@ -129,6 +130,9 @@ service cloud.firestore {
         && data.createdAt is timestamp
         && validOptionalString(data, 'workerId', 128)
         && validOptionalString(data, 'workerName', 120)
+        && validOptionalString(data, 'cancelReason', 100)
+        && validOptionalString(data, 'cancelNote', 300)
+        && validOptionalString(data, 'cancelledBy', 128)
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
     // Where a job happens, checked after a create or a client edit.
@@ -198,7 +202,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'requestId', 'clientId', 'workerId', 'workerName', 'status',
-          'appliedAt', 'reviewedAt'
+          'appliedAt', 'reviewedAt', 'withdrawnAt', 'withdrawReason',
+          'withdrawNote'
         ])
         && data.requestId is string
         && data.requestId.size() > 0
@@ -212,9 +217,12 @@ service cloud.firestore {
         && data.workerName is string
         && data.workerName.size() > 0
         && data.workerName.size() <= 120
-        && data.status in ['pending', 'accepted', 'rejected']
+        && data.status in ['pending', 'accepted', 'rejected', 'withdrawn']
         && data.appliedAt is timestamp
-        && (!('reviewedAt' in data) || data.reviewedAt is timestamp);
+        && (!('reviewedAt' in data) || data.reviewedAt is timestamp)
+        && (!('withdrawnAt' in data) || data.withdrawnAt is timestamp)
+        && validOptionalString(data, 'withdrawReason', 100)
+        && validOptionalString(data, 'withdrawNote', 300);
     }
     function validConversation(data) {
       return data.keys().hasAll([
@@ -441,8 +449,15 @@ service cloud.firestore {
           && resource.data.status in ['pending', 'accepted']
           && request.resource.data.status == 'cancelled'
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'cancelledAt'])
+            .hasOnly(['status', 'cancelledAt', 'cancelReason', 'cancelNote',
+              'cancelledBy'])
           && request.resource.data.cancelledAt == request.time
+          // Must match clientCancelReasons in cancel_reason_dialog.dart.
+          && request.resource.data.cancelReason in [
+            'Found another worker', 'Schedule changed', 'No longer needed',
+            'Price/budget issue', 'Worker not responding', 'Other'
+          ]
+          && request.resource.data.cancelledBy == request.auth.uid
         ) || (
           self(resource.data.clientId)
           && resource.data.status == 'pending'
@@ -539,22 +554,41 @@ service cloud.firestore {
             == get(/databases/$(database)/documents/service_requests/$(requestId)).data.clientId;
         allow update: if signedIn()
           && validApplication(request.resource.data)
-          && get(/databases/$(database)/documents/service_requests/$(requestId)).data.clientId == request.auth.uid
           && resource.data.status == 'pending'
-          && request.resource.data.status in ['accepted', 'rejected']
-          && request.resource.data.reviewedAt == request.time
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'reviewedAt'])
           && (
             (
-              request.resource.data.status == 'accepted'
-              && eligibleWorkerId(workerId)
-              && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.status == 'accepted'
-              && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.workerId == workerId
+              // The worker withdraws their own application while the post is
+              // still open. Reasons must match workerWithdrawReasons in
+              // cancel_reason_dialog.dart.
+              request.auth.uid == workerId
+              && get(/databases/$(database)/documents/service_requests/$(requestId)).data.status == 'pending'
+              && request.resource.data.status == 'withdrawn'
+              && request.resource.data.withdrawnAt == request.time
+              && request.resource.data.withdrawReason in [
+                'Schedule conflict', 'Location too far', 'Price too low',
+                'Accepted another job', 'Personal reasons', 'Other'
+              ]
+              && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'withdrawnAt', 'withdrawReason',
+                  'withdrawNote'])
             ) || (
-              request.resource.data.status == 'rejected'
-              && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.status == 'accepted'
-              && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.workerId != workerId
+              get(/databases/$(database)/documents/service_requests/$(requestId)).data.clientId == request.auth.uid
+              && request.resource.data.status in ['accepted', 'rejected']
+              && request.resource.data.reviewedAt == request.time
+              && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'reviewedAt'])
+              && (
+                (
+                  request.resource.data.status == 'accepted'
+                  && eligibleWorkerId(workerId)
+                  && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.status == 'accepted'
+                  && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.workerId == workerId
+                ) || (
+                  request.resource.data.status == 'rejected'
+                  && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.status == 'accepted'
+                  && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.workerId != workerId
+                )
+              )
             )
           );
         allow delete: if false;
@@ -713,7 +747,8 @@ service cloud.firestore {
           || request.resource.data.type in [
             'workerApplication', 'applicationAccepted', 'requestAccepted',
             'reviewReceived', 'jobStarted', 'jobCompleted',
-            'errandStageUpdated', 'bookingCancelled', 'applicationRejected'
+            'errandStageUpdated', 'bookingCancelled', 'applicationRejected',
+            'applicationWithdrawn'
           ]
         )
         && request.resource.data.createdAt == request.time

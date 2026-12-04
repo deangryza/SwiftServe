@@ -94,3 +94,19 @@ test('a stranger cannot send lifecycle notifications', async () => {
 test('unknown notification types are rejected', async () => {
   await assertFails(notify('worker-1', 'client-1', 'direct', 'somethingElse'));
 });
+
+test('worker notifies the client after withdrawing an application', async () => {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'service_requests/open'), {
+      clientId: 'client-1', status: 'pending',
+    });
+    await setDoc(doc(db, 'service_requests/open/applications/worker-2'), {
+      workerId: 'worker-2', status: 'withdrawn',
+    });
+  });
+  await assertSucceeds(notify('worker-2', 'client-1', 'open', 'applicationWithdrawn'));
+  // A worker who never applied cannot send it, nor can it go to anyone else.
+  await assertFails(notify('worker-3', 'client-1', 'open', 'applicationWithdrawn', 'n2'));
+  await assertFails(notify('worker-2', 'worker-1', 'open', 'applicationWithdrawn', 'n3'));
+});

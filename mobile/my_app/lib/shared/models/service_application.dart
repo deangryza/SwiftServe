@@ -3,7 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 enum ServiceApplicationStatus {
   pending,
   accepted,
-  rejected;
+  rejected,
+  withdrawn;
 
   static ServiceApplicationStatus fromWire(Object? value) => values.firstWhere(
     (status) => status.name == value,
@@ -19,6 +20,7 @@ class ServiceApplication {
     required this.clientId,
     required this.status,
     this.appliedAt,
+    this.withdrawReason = '',
   });
 
   final String workerId;
@@ -27,6 +29,7 @@ class ServiceApplication {
   final String clientId;
   final ServiceApplicationStatus status;
   final DateTime? appliedAt;
+  final String withdrawReason;
 
   factory ServiceApplication.fromDocument(
     DocumentSnapshot<Map<String, dynamic>> document,
@@ -39,6 +42,7 @@ class ServiceApplication {
       clientId: (data['clientId'] ?? '').toString(),
       status: ServiceApplicationStatus.fromWire(data['status']),
       appliedAt: (data['appliedAt'] as Timestamp?)?.toDate(),
+      withdrawReason: (data['withdrawReason'] ?? '').toString(),
     );
   }
 }

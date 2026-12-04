@@ -31,7 +31,7 @@ class SosButton extends StatelessWidget {
     if (compact) {
       return Padding(
         padding: const EdgeInsets.only(right: 8),
-        child: FilledButton.icon(
+        child: FilledButton(
           key: const ValueKey('sos-button-compact'),
           onPressed: onPressed,
           style: FilledButton.styleFrom(
@@ -40,15 +40,14 @@ class SosButton extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.symmetric(horizontal: 12),
           ),
-          icon: const Icon(Icons.sos_rounded, size: 20),
-          label: const Text(
+          child: const Text(
             'SOS',
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
         ),
       );
     }
-    return FilledButton.icon(
+    return FilledButton(
       key: const ValueKey('sos-button'),
       onPressed: onPressed,
       style: FilledButton.styleFrom(
@@ -57,8 +56,7 @@ class SosButton extends StatelessWidget {
         minimumSize: const Size.fromHeight(54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      icon: const Icon(Icons.sos_rounded),
-      label: const Text(
+      child: const Text(
         'Emergency SOS',
         style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
       ),

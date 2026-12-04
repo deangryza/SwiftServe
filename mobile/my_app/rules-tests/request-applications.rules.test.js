@@ -21,6 +21,7 @@ const {
   runTransaction,
   Timestamp,
   GeoPoint,
+  deleteField,
 } = require('firebase/firestore');
 
 const projectRoot = path.resolve(__dirname, '..');
@@ -565,4 +566,74 @@ test('exact location is private until a worker is selected', async () => {
     .authenticatedContext('worker-2')
     .firestore();
   await assertFails(getDoc(doc(otherWorker, privatePath)));
+});
+
+async function seedApplication(status = 'pending', workerId = 'worker-1') {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(
+      doc(context.firestore(), `service_requests/request-1/applications/${workerId}`),
+      {
+        requestId: 'request-1', clientId: 'client-1', workerId,
+        workerName: 'Verified Worker', status,
+        appliedAt: Timestamp.fromDate(new Date('2026-10-10T01:00:00Z')),
+      },
+    );
+  });
+}
+
+function withdraw(uid, workerId = uid, fields = {}) {
+  const db = environment.authenticatedContext(uid).firestore();
+  return updateDoc(doc(db, `service_requests/request-1/applications/${workerId}`), {
+    status: 'withdrawn',
+    withdrawnAt: serverTimestamp(),
+    withdrawReason: 'Schedule conflict',
+    ...fields,
+  });
+}
+
+test('worker withdraws their own pending application and notifies the client', async () => {
+  await seedApplication();
+  await assertSucceeds(withdraw('worker-1', 'worker-1', { withdrawNote: 'Sorry!' }));
+  const worker = environment.authenticatedContext('worker-1').firestore();
+  await assertSucceeds(setDoc(doc(worker, 'notifications/withdrawn'), {
+    recipientId: 'client-1', senderId: 'worker-1', requestId: 'request-1',
+    type: 'applicationWithdrawn', title: 'Application withdrawn',
+    body: 'Verified Worker withdrew their application.', read: false,
+    createdAt: serverTimestamp(),
+  }));
+  // A withdrawn application cannot be re-sent or reopened.
+  await assertFails(withdraw('worker-1'));
+  await assertFails(updateDoc(doc(worker, 'service_requests/request-1/applications/worker-1'), {
+    status: 'pending',
+  }));
+});
+
+test('withdraw is denied for other users, settled applications and closed posts', async () => {
+  await seedApplication();
+  await assertFails(withdraw('worker-2', 'worker-1'));
+  await assertFails(withdraw('client-1', 'worker-1'));
+  for (const status of ['accepted', 'rejected']) {
+    await seedApplication(status);
+    await assertFails(withdraw('worker-1'));
+  }
+  await seedApplication();
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'service_requests/request-1'), {
+      status: 'accepted', workerId: 'worker-2', workerName: 'Other',
+    });
+  });
+  await assertFails(withdraw('worker-1'));
+});
+
+test('withdraw needs a listed reason, a short note and only withdrawal fields', async () => {
+  await seedApplication();
+  await assertFails(withdraw('worker-1', 'worker-1', { withdrawReason: 'Bored' }));
+  await assertFails(withdraw('worker-1', 'worker-1', { withdrawReason: deleteField() }));
+  await assertFails(withdraw('worker-1', 'worker-1', { withdrawNote: 'x'.repeat(301) }));
+  await assertFails(withdraw('worker-1', 'worker-1', { withdrawnAt: Timestamp.now() }));
+  await assertFails(withdraw('worker-1', 'worker-1', { workerName: 'Renamed' }));
+  await assertFails(withdraw('worker-1', 'worker-1', { status: 'rejected' }));
+  await assertSucceeds(withdraw('worker-1', 'worker-1', {
+    withdrawReason: 'Other', withdrawNote: 'x'.repeat(300),
+  }));
 });

@@ -136,13 +136,13 @@ void main() {
         await tester.ensureVisible(selfie);
         await tester.tap(selfie);
         await tester.pumpAndSettle();
-        expect(find.text('FACE MATCHED'), findsOneWidget);
-        expect(find.textContaining('PSA NOT INTEGRATED'), findsOneWidget);
+        expect(find.text('Face matched'), findsOneWidget);
+        expect(find.textContaining('PSA not integrated'), findsOneWidget);
         expect(
           find.text(
             role == UserRole.client
-                ? 'ACCOUNT APPROVAL PENDING'
-                : 'WORKER APPROVAL PENDING / BLOCKED',
+                ? 'Account approval pending'
+                : 'Worker approval pending / blocked',
           ),
           findsOneWidget,
         );

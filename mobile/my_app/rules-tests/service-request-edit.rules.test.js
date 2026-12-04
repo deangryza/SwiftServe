@@ -181,3 +181,43 @@ test('an edit cannot change status, owner or worker', async () => {
     editText(db, { workerId: 'worker-1', workerName: 'Worker One' }),
   );
 });
+
+function cancelJob(db, fields = {}) {
+  return updateDoc(doc(db, requestPath), {
+    status: 'cancelled',
+    cancelledAt: serverTimestamp(),
+    cancelReason: 'Schedule changed',
+    cancelledBy: 'client-1',
+    ...fields,
+  });
+}
+
+test('client cancels a pending or accepted job with a listed reason', async () => {
+  await seed();
+  await assertSucceeds(cancelJob(clientDb(), { cancelNote: 'Moving next week.' }));
+  await seed({ status: 'accepted', workerId: 'worker-1', workerName: 'Worker One' });
+  await assertSucceeds(cancelJob(clientDb(), { cancelReason: 'Other' }));
+});
+
+test('client cancel is denied without a valid reason, note or cancelledBy', async () => {
+  await seed();
+  const db = clientDb();
+  await assertFails(updateDoc(doc(db, requestPath), {
+    status: 'cancelled', cancelledAt: serverTimestamp(), cancelledBy: 'client-1',
+  }));
+  await assertFails(cancelJob(db, { cancelReason: 'Because' }));
+  await assertFails(cancelJob(db, { cancelReason: 42 }));
+  await assertFails(cancelJob(db, { cancelNote: 'x'.repeat(301) }));
+  await assertFails(cancelJob(db, { cancelNote: 7 }));
+  await assertFails(cancelJob(db, { cancelledBy: 'worker-1' }));
+  await assertFails(cancelJob(db, { cancelledAt: Timestamp.now() }));
+  await assertFails(cancelJob(clientDb('client-2'), { cancelledBy: 'client-2' }));
+  await assertSucceeds(cancelJob(db, { cancelNote: 'x'.repeat(300) }));
+});
+
+test('client cannot cancel an ongoing or already cancelled job', async () => {
+  for (const status of ['ongoing', 'completed', 'cancelled']) {
+    await seed({ status, workerId: 'worker-1', workerName: 'Worker One' });
+    await assertFails(cancelJob(clientDb()));
+  }
+});
