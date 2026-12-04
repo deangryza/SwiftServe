@@ -1,0 +1,282 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1950" width="1180" height="1950" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f2937"/></marker></defs>
+<rect width="1180" height="1950" fill="#ffffff"/>
+<text x="590" y="34" text-anchor="middle" font-size="21" font-weight="700" fill="#1f2937">SwiftServe — Data Flow Diagram (Level 1)</text>
+<text x="590" y="54" text-anchor="middle" font-size="12" fill="#6b7280">Gane–Sarson notation</text>
+<rect x="24" y="174" width="90" height="1230" fill="#9ca3af"/>
+<rect x="20" y="170" width="90" height="1230" fill="#f3f4f6" stroke="#1f2937" stroke-width="1.6"/>
+<text x="71" y="317.6" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2937" transform="rotate(-90 71 317.6)">CLIENT</text>
+<text x="71" y="785" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2937" transform="rotate(-90 71 785)">CLIENT</text>
+<text x="71" y="1252.4" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2937" transform="rotate(-90 71 1252.4)">CLIENT</text>
+<rect x="1074" y="174" width="90" height="1230" fill="#9ca3af"/>
+<rect x="1070" y="170" width="90" height="1230" fill="#f3f4f6" stroke="#1f2937" stroke-width="1.6"/>
+<text x="1121" y="317.6" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2937" transform="rotate(-90 1121 317.6)">WORKER</text>
+<text x="1121" y="785" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2937" transform="rotate(-90 1121 785)">WORKER</text>
+<text x="1121" y="1252.4" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2937" transform="rotate(-90 1121 1252.4)">WORKER</text>
+<rect x="440" y="170" width="300" height="90" rx="12" fill="#e8f1fb" stroke="#1d4f91" stroke-width="1.8"/>
+<line x1="440" y1="194" x2="740" y2="194" stroke="#1d4f91" stroke-width="1.2"/>
+<text x="590" y="187" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4f91">1.0</text>
+<text x="590" y="223" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">Manage Accounts</text>
+<text x="590" y="241" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">&amp; Authentication</text>
+<path d="M110 198 L440 198" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M440 234 L114 234" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="263" y="178" text-anchor="middle" font-size="12" fill="#1f2937">registration details, login credentials,</text>
+<text x="263" y="192" text-anchor="middle" font-size="12" fill="#1f2937">OTP code</text>
+<text x="263" y="249" text-anchor="middle" font-size="12" fill="#1f2937">account status, profile</text>
+<path d="M1070 198 L740 198" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M740 234 L1066 234" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="925" y="178" text-anchor="middle" font-size="12" fill="#1f2937">registration details, login credentials,</text>
+<text x="925" y="192" text-anchor="middle" font-size="12" fill="#1f2937">OTP code, services offered</text>
+<text x="925" y="249" text-anchor="middle" font-size="12" fill="#1f2937">account status, profile</text>
+<rect x="440" y="360" width="300" height="90" rx="12" fill="#e8f1fb" stroke="#1d4f91" stroke-width="1.8"/>
+<line x1="440" y1="384" x2="740" y2="384" stroke="#1d4f91" stroke-width="1.2"/>
+<text x="590" y="377" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4f91">2.0</text>
+<text x="590" y="422" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">Verify User Identity</text>
+<path d="M110 388 L440 388" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M440 424 L114 424" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="263" y="382" text-anchor="middle" font-size="12" fill="#1f2937">valid ID photo, selfie</text>
+<text x="263" y="439" text-anchor="middle" font-size="12" fill="#1f2937">verification result</text>
+<path d="M1070 388 L740 388" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M740 424 L1066 424" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="925" y="382" text-anchor="middle" font-size="12" fill="#1f2937">valid ID photo, selfie, supporting documents</text>
+<text x="925" y="439" text-anchor="middle" font-size="12" fill="#1f2937">verification result</text>
+<rect x="440" y="550" width="300" height="90" rx="12" fill="#e8f1fb" stroke="#1d4f91" stroke-width="1.8"/>
+<line x1="440" y1="574" x2="740" y2="574" stroke="#1d4f91" stroke-width="1.2"/>
+<text x="590" y="567" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4f91">3.0</text>
+<text x="590" y="603" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">Manage Service Requests</text>
+<text x="590" y="621" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">&amp; Hiring</text>
+<path d="M110 578 L440 578" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M440 614 L114 614" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="263" y="558" text-anchor="middle" font-size="12" fill="#1f2937">service request details, edits,</text>
+<text x="263" y="572" text-anchor="middle" font-size="12" fill="#1f2937">cancellation, worker selection</text>
+<text x="263" y="629" text-anchor="middle" font-size="12" fill="#1f2937">request status, applicants, nearby workers</text>
+<path d="M1070 578 L740 578" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M740 614 L1066 614" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="925" y="572" text-anchor="middle" font-size="12" fill="#1f2937">job application, cancellation</text>
+<text x="925" y="629" text-anchor="middle" font-size="12" fill="#1f2937">available requests, application result</text>
+<rect x="440" y="740" width="300" height="90" rx="12" fill="#e8f1fb" stroke="#1d4f91" stroke-width="1.8"/>
+<line x1="440" y1="764" x2="740" y2="764" stroke="#1d4f91" stroke-width="1.2"/>
+<text x="590" y="757" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4f91">4.0</text>
+<text x="590" y="802" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">Track Job Progress</text>
+<path d="M110 768 L440 768" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M440 804 L114 804" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="263" y="762" text-anchor="middle" font-size="12" fill="#1f2937">completion confirmation</text>
+<text x="263" y="819" text-anchor="middle" font-size="12" fill="#1f2937">job status, worker location &amp; route</text>
+<path d="M1070 768 L740 768" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M740 804 L1066 804" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="925" y="762" text-anchor="middle" font-size="12" fill="#1f2937">status updates, live location</text>
+<text x="925" y="819" text-anchor="middle" font-size="12" fill="#1f2937">job details, route to client</text>
+<rect x="440" y="930" width="300" height="90" rx="12" fill="#e8f1fb" stroke="#1d4f91" stroke-width="1.8"/>
+<line x1="440" y1="954" x2="740" y2="954" stroke="#1d4f91" stroke-width="1.2"/>
+<text x="590" y="947" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4f91">5.0</text>
+<text x="590" y="983" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">Manage Messaging</text>
+<text x="590" y="1001" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">&amp; Notifications</text>
+<path d="M110 958 L440 958" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M440 994 L114 994" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="263" y="952" text-anchor="middle" font-size="12" fill="#1f2937">chat messages, notification preferences</text>
+<text x="263" y="1009" text-anchor="middle" font-size="12" fill="#1f2937">messages, alerts, push notifications</text>
+<path d="M1070 958 L740 958" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M740 994 L1066 994" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="925" y="952" text-anchor="middle" font-size="12" fill="#1f2937">chat messages, notification preferences</text>
+<text x="925" y="1009" text-anchor="middle" font-size="12" fill="#1f2937">messages, alerts, push notifications</text>
+<rect x="440" y="1120" width="300" height="90" rx="12" fill="#e8f1fb" stroke="#1d4f91" stroke-width="1.8"/>
+<line x1="440" y1="1144" x2="740" y2="1144" stroke="#1d4f91" stroke-width="1.2"/>
+<text x="590" y="1137" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4f91">6.0</text>
+<text x="590" y="1173" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">Manage Reviews</text>
+<text x="590" y="1191" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">&amp; Reports</text>
+<path d="M110 1148 L440 1148" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M440 1184 L114 1184" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="263" y="1142" text-anchor="middle" font-size="12" fill="#1f2937">worker rating &amp; review, user report</text>
+<text x="263" y="1199" text-anchor="middle" font-size="12" fill="#1f2937">worker ratings, report status</text>
+<path d="M1070 1148 L740 1148" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M740 1184 L1066 1184" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="925" y="1142" text-anchor="middle" font-size="12" fill="#1f2937">client rating &amp; review, user report</text>
+<text x="925" y="1199" text-anchor="middle" font-size="12" fill="#1f2937">ratings received, report status</text>
+<rect x="440" y="1310" width="300" height="90" rx="12" fill="#e8f1fb" stroke="#1d4f91" stroke-width="1.8"/>
+<line x1="440" y1="1334" x2="740" y2="1334" stroke="#1d4f91" stroke-width="1.2"/>
+<text x="590" y="1327" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4f91">7.0</text>
+<text x="590" y="1372" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">Handle SOS Alerts</text>
+<path d="M110 1338 L440 1338" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M440 1374 L114 1374" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="263" y="1332" text-anchor="middle" font-size="12" fill="#1f2937">SOS trigger, location, safe confirmation</text>
+<text x="263" y="1389" text-anchor="middle" font-size="12" fill="#1f2937">alert acknowledgement</text>
+<path d="M1070 1338 L740 1338" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M740 1374 L1066 1374" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="925" y="1332" text-anchor="middle" font-size="12" fill="#1f2937">SOS trigger, location, safe confirmation</text>
+<text x="925" y="1389" text-anchor="middle" font-size="12" fill="#1f2937">alert acknowledgement</text>
+<rect x="444" y="72" width="130" height="42" fill="#9ca3af"/>
+<rect x="440" y="68" width="130" height="42" fill="#f3f4f6" stroke="#1f2937" stroke-width="1.6"/>
+<text x="505" y="94" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2937">Google Sign-In</text>
+<rect x="614" y="72" width="150" height="42" fill="#9ca3af"/>
+<rect x="610" y="68" width="150" height="42" fill="#f3f4f6" stroke="#1f2937" stroke-width="1.6"/>
+<text x="685" y="94" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2937">SMS Gateway</text>
+<path d="M505 114 L505 170" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="497" y="146" text-anchor="end" font-size="12" fill="#1f2937">Google ID token</text>
+<path d="M685 170 L685 118" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="693" y="146" text-anchor="start" font-size="12" fill="#1f2937">OTP text message</text>
+<rect x="480" y="292" width="220" height="36" fill="#fff7db"/>
+<rect x="480" y="292" width="38" height="36" fill="#f6e3a1"/>
+<path d="M700 292 L480 292 L480 328 L700 328 M518 292 L518 328" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="499" y="315" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D1</text>
+<text x="609" y="315" text-anchor="middle" font-size="12.5" fill="#1f2937">Users &amp; Profiles</text>
+<path d="M590 260 L590 292" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="598" y="280" text-anchor="start" font-size="12" fill="#1f2937">account &amp; profile data</text>
+<path d="M590 328 L590 360" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="598" y="350" text-anchor="start" font-size="12" fill="#1f2937">verification status</text>
+<path d="M700 310 L775 310 L775 596 L740 596" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="783" y="314" text-anchor="start" font-size="12" fill="#1f2937">worker profiles</text>
+<rect x="420" y="482" width="160" height="36" fill="#fff7db"/>
+<rect x="420" y="482" width="38" height="36" fill="#f6e3a1"/>
+<path d="M580 482 L420 482 L420 518 L580 518 M458 482 L458 518" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="439" y="505" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D2</text>
+<text x="519" y="505" text-anchor="middle" font-size="12.5" fill="#1f2937">Verification Records</text>
+<rect x="600" y="482" width="160" height="36" fill="#fff7db"/>
+<rect x="600" y="482" width="38" height="36" fill="#f6e3a1"/>
+<path d="M760 482 L600 482 L600 518 L760 518 M638 482 L638 518" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="619" y="505" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D3</text>
+<text x="699" y="505" text-anchor="middle" font-size="12.5" fill="#1f2937">Service Categories</text>
+<path d="M470 450 L470 482" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="478" y="470" text-anchor="start" font-size="12" fill="#1f2937">ID &amp; face-match records</text>
+<path d="M710 518 L710 550" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="702" y="540" text-anchor="end" font-size="12" fill="#1f2937">category list</text>
+<rect x="465" y="672" width="250" height="36" fill="#fff7db"/>
+<rect x="465" y="672" width="38" height="36" fill="#f6e3a1"/>
+<path d="M715 672 L465 672 L465 708 L715 708 M503 672 L503 708" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="484" y="695" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D4</text>
+<text x="609" y="695" text-anchor="middle" font-size="12.5" fill="#1f2937">Service Requests &amp; Applications</text>
+<path d="M590 640 L590 672" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="598" y="660" text-anchor="start" font-size="12" fill="#1f2937">requests, applications</text>
+<path d="M590 708 L590 740" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="598" y="730" text-anchor="start" font-size="12" fill="#1f2937">job status, location</text>
+<path d="M440 632 L416 632 L416 942 L440 942" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="408" y="694" text-anchor="end" font-size="12" fill="#1f2937">booking events</text>
+<rect x="436" y="864" width="140" height="40" fill="#9ca3af"/>
+<rect x="432" y="860" width="140" height="40" fill="#f3f4f6" stroke="#1f2937" stroke-width="1.6"/>
+<text x="502" y="877" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2937">Map &amp; Routing</text>
+<text x="502" y="893" text-anchor="middle" font-size="11.5" fill="#1f2937">Service</text>
+<rect x="612" y="864" width="150" height="40" fill="#9ca3af"/>
+<rect x="608" y="860" width="150" height="40" fill="#f3f4f6" stroke="#1f2937" stroke-width="1.6"/>
+<text x="683" y="877" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2937">Push Notification</text>
+<text x="683" y="893" text-anchor="middle" font-size="11.5" fill="#1f2937">Service (FCM)</text>
+<path d="M500 830 L500 860" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="508" y="849" text-anchor="start" font-size="12" fill="#1f2937">route query</text>
+<path d="M590 830 L590 930" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="582" y="921" text-anchor="end" font-size="12" fill="#1f2937">job status events</text>
+<path d="M700 930 L700 908" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="708" y="921" text-anchor="start" font-size="12" fill="#1f2937">push</text>
+<rect x="420" y="1052" width="160" height="36" fill="#fff7db"/>
+<rect x="420" y="1052" width="38" height="36" fill="#f6e3a1"/>
+<path d="M580 1052 L420 1052 L420 1088 L580 1088 M458 1052 L458 1088" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="439" y="1075" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D5</text>
+<text x="519" y="1075" text-anchor="middle" font-size="12.5" fill="#1f2937">Conversations</text>
+<rect x="600" y="1052" width="160" height="36" fill="#fff7db"/>
+<rect x="600" y="1052" width="38" height="36" fill="#f6e3a1"/>
+<path d="M760 1052 L600 1052 L600 1088 L760 1088 M638 1052 L638 1088" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="619" y="1075" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D6</text>
+<text x="699" y="1075" text-anchor="middle" font-size="12.5" fill="#1f2937">Notifications</text>
+<path d="M470 1020 L470 1052" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="478" y="1040" text-anchor="start" font-size="12" fill="#1f2937">messages</text>
+<path d="M710 1020 L710 1052" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="702" y="1040" text-anchor="end" font-size="12" fill="#1f2937">notifications</text>
+<rect x="420" y="1242" width="160" height="36" fill="#fff7db"/>
+<rect x="420" y="1242" width="38" height="36" fill="#f6e3a1"/>
+<path d="M580 1242 L420 1242 L420 1278 L580 1278 M458 1242 L458 1278" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="439" y="1265" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D7</text>
+<text x="519" y="1265" text-anchor="middle" font-size="12.5" fill="#1f2937">Reviews &amp; Ratings</text>
+<rect x="600" y="1242" width="160" height="36" fill="#fff7db"/>
+<rect x="600" y="1242" width="38" height="36" fill="#f6e3a1"/>
+<path d="M760 1242 L600 1242 L600 1278 L760 1278 M638 1242 L638 1278" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="619" y="1265" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D8</text>
+<text x="699" y="1265" text-anchor="middle" font-size="12.5" fill="#1f2937">Reports</text>
+<path d="M470 1210 L470 1242" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="478" y="1230" text-anchor="start" font-size="12" fill="#1f2937">ratings</text>
+<path d="M710 1210 L710 1242" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="702" y="1230" text-anchor="end" font-size="12" fill="#1f2937">reports</text>
+<rect x="480" y="1432" width="220" height="36" fill="#fff7db"/>
+<rect x="480" y="1432" width="38" height="36" fill="#f6e3a1"/>
+<path d="M700 1432 L480 1432 L480 1468 L700 1468 M518 1432 L518 1468" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="499" y="1455" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D9</text>
+<text x="609" y="1455" text-anchor="middle" font-size="12.5" fill="#1f2937">SOS Alerts</text>
+<path d="M590 1400 L590 1432" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="598" y="1420" text-anchor="start" font-size="12" fill="#1f2937">alert records</text>
+<path d="M590 1468 L590 1500" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="598" y="1490" text-anchor="start" font-size="12" fill="#1f2937">active alerts, status</text>
+<rect x="440" y="1500" width="300" height="330" rx="12" fill="#e8f1fb" stroke="#1d4f91" stroke-width="1.8"/>
+<line x1="440" y1="1524" x2="740" y2="1524" stroke="#1d4f91" stroke-width="1.2"/>
+<text x="590" y="1517" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4f91">8.0</text>
+<text x="590" y="1682" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">Administer Platform</text>
+<rect x="900" y="1517" width="260" height="36" fill="#fff7db"/>
+<rect x="900" y="1517" width="38" height="36" fill="#f6e3a1"/>
+<path d="M1160 1517 L900 1517 L900 1553 L1160 1553 M938 1517 L938 1553 M905 1517 L905 1553" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="921" y="1540" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D1</text>
+<text x="1049" y="1540" text-anchor="middle" font-size="12.5" fill="#1f2937">Users &amp; Profiles</text>
+<path d="M740 1535 L900 1535" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="820" y="1529" text-anchor="middle" font-size="12" fill="#1f2937">user accounts</text>
+<rect x="900" y="1569" width="260" height="36" fill="#fff7db"/>
+<rect x="900" y="1569" width="38" height="36" fill="#f6e3a1"/>
+<path d="M1160 1569 L900 1569 L900 1605 L1160 1605 M938 1569 L938 1605 M905 1569 L905 1605" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="921" y="1592" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D2</text>
+<text x="1049" y="1592" text-anchor="middle" font-size="12.5" fill="#1f2937">Verification Records</text>
+<path d="M740 1587 L900 1587" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="820" y="1581" text-anchor="middle" font-size="12" fill="#1f2937">verification decisions</text>
+<rect x="900" y="1621" width="260" height="36" fill="#fff7db"/>
+<rect x="900" y="1621" width="38" height="36" fill="#f6e3a1"/>
+<path d="M1160 1621 L900 1621 L900 1657 L1160 1657 M938 1621 L938 1657 M905 1621 L905 1657" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="921" y="1644" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D3</text>
+<text x="1049" y="1644" text-anchor="middle" font-size="12.5" fill="#1f2937">Service Categories</text>
+<path d="M740 1639 L900 1639" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="820" y="1633" text-anchor="middle" font-size="12" fill="#1f2937">category updates</text>
+<rect x="900" y="1673" width="260" height="36" fill="#fff7db"/>
+<rect x="900" y="1673" width="38" height="36" fill="#f6e3a1"/>
+<path d="M1160 1673 L900 1673 L900 1709 L1160 1709 M938 1673 L938 1709 M905 1673 L905 1709" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="921" y="1696" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D4</text>
+<text x="1049" y="1696" text-anchor="middle" font-size="12.5" fill="#1f2937">Service Requests &amp; Applications</text>
+<path d="M900 1691 L740 1691" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="820" y="1685" text-anchor="middle" font-size="12" fill="#1f2937">booking records</text>
+<rect x="900" y="1725" width="260" height="36" fill="#fff7db"/>
+<rect x="900" y="1725" width="38" height="36" fill="#f6e3a1"/>
+<path d="M1160 1725 L900 1725 L900 1761 L1160 1761 M938 1725 L938 1761 M905 1725 L905 1761" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="921" y="1748" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D8</text>
+<text x="1049" y="1748" text-anchor="middle" font-size="12.5" fill="#1f2937">Reports</text>
+<path d="M740 1743 L900 1743" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="820" y="1737" text-anchor="middle" font-size="12" fill="#1f2937">report status</text>
+<rect x="900" y="1777" width="260" height="36" fill="#fff7db"/>
+<rect x="900" y="1777" width="38" height="36" fill="#f6e3a1"/>
+<path d="M1160 1777 L900 1777 L900 1813 L1160 1813 M938 1777 L938 1813" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="919" y="1800" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">D10</text>
+<text x="1049" y="1800" text-anchor="middle" font-size="12.5" fill="#1f2937">Admin Accounts &amp; Audit Logs</text>
+<path d="M740 1795 L900 1795" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="820" y="1789" text-anchor="middle" font-size="12" fill="#1f2937">admin &amp; audit records</text>
+<rect x="24" y="1634" width="180" height="70" fill="#9ca3af"/>
+<rect x="20" y="1630" width="180" height="70" fill="#f3f4f6" stroke="#1f2937" stroke-width="1.6"/>
+<text x="110" y="1670" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2937">ADMINISTRATOR</text>
+<path d="M204 1650 L440 1650" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="322" y="1630" text-anchor="middle" font-size="12" fill="#1f2937">admin login, verification decisions,</text>
+<text x="322" y="1644" text-anchor="middle" font-size="12" fill="#1f2937">category, user &amp; report actions</text>
+<path d="M440 1682 L208 1682" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="322" y="1697" text-anchor="middle" font-size="12" fill="#1f2937">dashboard statistics, verification</text>
+<text x="322" y="1711" text-anchor="middle" font-size="12" fill="#1f2937">queue, bookings, reports, SOS alerts</text>
+<line x1="20" y1="1858" x2="1160" y2="1858" stroke="#d1d5db"/>
+<text x="20" y="1903" text-anchor="start" font-size="13" font-weight="700" fill="#1f2937">Legend</text>
+<rect x="94" y="1884" width="110" height="34" fill="#9ca3af"/>
+<rect x="90" y="1880" width="110" height="34" fill="#f3f4f6" stroke="#1f2937" stroke-width="1.6"/>
+<text x="145" y="1902" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2937">External entity</text>
+<rect x="240" y="1874" width="120" height="46" rx="12" fill="#e8f1fb" stroke="#1d4f91" stroke-width="1.8"/>
+<line x1="240" y1="1898" x2="360" y2="1898" stroke="#1d4f91" stroke-width="1.2"/>
+<text x="300" y="1891" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4f91">n.0</text>
+<text x="300" y="1914" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2937">Process</text>
+<rect x="400" y="1880" width="150" height="36" fill="#fff7db"/>
+<rect x="400" y="1880" width="38" height="36" fill="#f6e3a1"/>
+<path d="M550 1880 L400 1880 L400 1916 L550 1916 M438 1880 L438 1916" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="419" y="1903" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">Dn</text>
+<text x="494" y="1903" text-anchor="middle" font-size="12.5" fill="#1f2937">Data store</text>
+<rect x="590" y="1880" width="220" height="36" fill="#fff7db"/>
+<rect x="590" y="1880" width="38" height="36" fill="#f6e3a1"/>
+<path d="M810 1880 L590 1880 L590 1916 L810 1916 M628 1880 L628 1916 M595 1880 L595 1916" fill="none" stroke="#7a5c0c" stroke-width="1.6"/>
+<text x="611" y="1903" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937">Dn</text>
+<text x="719" y="1903" text-anchor="middle" font-size="12.5" fill="#1f2937">Data store (repeated)</text>
+<path d="M850 1898 L930 1898" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="940" y="1902" text-anchor="start" font-size="12" fill="#1f2937">Data flow</text>
+<path d="M1030 1898 L1090 1898" fill="none" stroke="#1f2937" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="1100" y="1902" text-anchor="start" font-size="12" fill="#1f2937">Read / write</text>
+</svg>

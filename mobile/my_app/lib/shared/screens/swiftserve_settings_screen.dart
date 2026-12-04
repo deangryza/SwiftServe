@@ -1,6 +1,7 @@
 import 'package:my_app/shared/services/expiry_push_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../features/auth/presentation/widgets/policy_dialog.dart';
 
 import '../../features/worker/presentation/screens/become_worker_screen.dart';
 import '../models/app_user.dart';
@@ -8,6 +9,7 @@ import '../services/api_service.dart';
 import '../services/client_theme_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/action_confirmation_dialog.dart';
+import '../widgets/circle_icon_button.dart';
 import '../widgets/push_notification_preferences.dart';
 import '../../features/worker/presentation/screens/worker_verification_screen.dart';
 
@@ -31,7 +33,7 @@ class SwiftServeSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final background = dark ? const Color(0xFF171717) : Colors.white;
+    final background = dark ? const Color(0xFF171717) : const Color(0xFFF7F7F7);
     final surface = dark ? const Color(0xFF2C2C2C) : Colors.white;
     final text = dark ? const Color(0xFFF3F3F3) : AppTheme.ink;
     final muted = dark ? const Color(0xFFB8B8B8) : AppTheme.muted;
@@ -46,13 +48,19 @@ class SwiftServeSettingsScreen extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: IconButton(
+        leadingWidth: 64,
+        centerTitle: false,
+        titleSpacing: 4,
+        leading: CircleIconButton(
           key: const ValueKey('settings-back'),
           onPressed: () => Navigator.pop(context),
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: Icons.arrow_back_rounded,
         ),
-        title: const Text('Settings'),
+        title: const Text(
+          'Settings',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
+        ),
       ),
       body: SafeArea(
         top: false,
@@ -111,6 +119,57 @@ class SwiftServeSettingsScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 const PushNotificationPreferences(),
                 const SizedBox(height: 28),
+                _SectionLabel(label: 'Policies', color: muted),
+                const SizedBox(height: 10),
+                Material(
+                  color: surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: border),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (final terms in [true, false]) ...[
+                        if (!terms) Divider(height: 1, color: border),
+                        ListTile(
+                          key: ValueKey(
+                            terms ? 'settings-terms' : 'settings-security',
+                          ),
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            8,
+                            12,
+                            8,
+                          ),
+                          leading: _SettingsIcon(
+                            icon: terms
+                                ? Icons.description_outlined
+                                : Icons.shield_outlined,
+                            background: iconBackground,
+                            foreground: text,
+                          ),
+                          title: Text(
+                            terms ? 'Terms and Conditions' : 'Security Policy',
+                            style: TextStyle(
+                              color: text,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: muted,
+                          ),
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => PolicyDialog.readOnly(terms: terms),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 28),
                 _SectionLabel(label: 'Account', color: muted),
                 const SizedBox(height: 10),
                 Material(
@@ -126,12 +185,35 @@ class SwiftServeSettingsScreen extends StatelessWidget {
                           profile!.role != UserRole.admin) ...[
                         ListTile(
                           key: const ValueKey('settings-verification'),
-                          leading: Icon(Icons.fact_check_outlined, color: text),
-                          title: const Text('Verification checks'),
-                          subtitle: const Text(
-                            'Face matching, demo QR and approval status',
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            8,
+                            12,
+                            8,
                           ),
-                          trailing: const Icon(Icons.chevron_right),
+                          leading: _SettingsIcon(
+                            icon: Icons.fact_check_outlined,
+                            background: iconBackground,
+                            foreground: text,
+                          ),
+                          title: Text(
+                            'Verification checks',
+                            style: TextStyle(
+                              color: text,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(
+                              'Face matching, demo QR and approval status',
+                              style: TextStyle(color: muted, height: 1.25),
+                            ),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: muted,
+                          ),
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -339,7 +421,10 @@ class _SettingsIcon extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 42,
     height: 42,
-    decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(12),
+    ),
     alignment: Alignment.center,
     child: Icon(icon, color: foreground, size: 21),
   );

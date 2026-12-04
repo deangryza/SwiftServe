@@ -22,6 +22,7 @@ import '../../../../shared/repositories/service_request_repository.dart';
 import '../../../../shared/repositories/profile_repository.dart';
 import '../../../../shared/screens/public_profile_screen.dart';
 import '../../../../shared/widgets/action_confirmation_dialog.dart';
+import '../../../../shared/widgets/cancel_reason_dialog.dart';
 import '../../../../shared/widgets/booking_details_cards.dart';
 import '../../../../shared/services/device_location_service.dart';
 import '../../../../shared/services/rider_location_service.dart';
@@ -247,6 +248,29 @@ class _WorkerJobDetailsScreenState extends State<WorkerJobDetailsScreen>
     await _runAction(action, successMessage);
   }
 
+  Future<void> _withdraw(ServiceRequest request) async {
+    final choice = await showCancelReasonDialog(
+      context,
+      title: 'Withdraw your application?',
+      message:
+          'Tell ${request.clientName} why you are withdrawing from ${request.title}. You cannot apply to this job again.',
+      reasons: workerWithdrawReasons,
+      confirmLabel: 'Withdraw',
+      icon: Icons.undo_rounded,
+    );
+    if (choice == null || !mounted) return;
+    await _runAction(
+      () => ServiceRequestRepository().withdrawApplication(
+        request: request,
+        workerId: _currentWorker.id,
+        workerName: _currentWorker.fullName,
+        reason: choice.reason,
+        note: choice.note,
+      ),
+      'Application withdrawn.',
+    );
+  }
+
   Future<void> _openClientChat(ServiceRequest request) async {
     final pairConversationId = conversationIdFor(
       clientId: request.clientId,
@@ -428,6 +452,7 @@ class _WorkerJobDetailsScreenState extends State<WorkerJobDetailsScreen>
         ),
         successMessage: 'Application sent.',
       ),
+      onWithdraw: () => _withdraw(request),
       onStart: () => _confirmAndRun(
         title: 'Start this booking?',
         message:
@@ -527,6 +552,7 @@ class _WorkerBookingDetailsBody extends StatelessWidget {
     required this.onReport,
     required this.onVerify,
     required this.onApply,
+    required this.onWithdraw,
     required this.onStart,
     required this.onAdvanceStage,
     required this.onComplete,
@@ -545,6 +571,7 @@ class _WorkerBookingDetailsBody extends StatelessWidget {
   final VoidCallback onReport;
   final VoidCallback onVerify;
   final VoidCallback onApply;
+  final VoidCallback onWithdraw;
   final VoidCallback onStart;
   final ValueChanged<ErrandStage> onAdvanceStage;
   final VoidCallback onComplete;
@@ -639,6 +666,7 @@ class _WorkerBookingDetailsBody extends StatelessWidget {
                   onRateClient: onRateClient,
                   onVerify: onVerify,
                   onApply: onApply,
+                  onWithdraw: onWithdraw,
                   onStart: onStart,
                   onAdvanceStage: onAdvanceStage,
                   onComplete: onComplete,
@@ -669,6 +697,7 @@ class _WorkerBookingActions extends StatelessWidget {
     required this.onRateClient,
     required this.onVerify,
     required this.onApply,
+    required this.onWithdraw,
     required this.onStart,
     required this.onAdvanceStage,
     required this.onComplete,
@@ -685,6 +714,7 @@ class _WorkerBookingActions extends StatelessWidget {
   final VoidCallback onRateClient;
   final VoidCallback onVerify;
   final VoidCallback onApply;
+  final VoidCallback onWithdraw;
   final VoidCallback onStart;
   final VoidCallback onComplete;
 
@@ -764,8 +794,15 @@ class _WorkerBookingActions extends StatelessWidget {
               'Wait for the client to choose a worker.',
               AppTheme.ink,
             ),
+            ServiceApplicationStatus.withdrawn => (
+              'Application withdrawn',
+              application.withdrawReason.isEmpty
+                  ? 'You withdrew from this job.'
+                  : 'You withdrew from this job. Reason: ${application.withdrawReason}',
+              AppTheme.ink,
+            ),
           };
-          return Container(
+          final status = Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.12),
@@ -795,6 +832,29 @@ class _WorkerBookingActions extends StatelessWidget {
                 ),
               ],
             ),
+          );
+          if (application.status != ServiceApplicationStatus.pending) {
+            return status;
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              status,
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                key: const ValueKey('withdraw-application'),
+                onPressed: saving ? null : onWithdraw,
+                icon: const Icon(Icons.undo_rounded),
+                label: Text(saving ? 'Withdrawing...' : 'Withdraw application'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: palette.text,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ],
           );
         },
       );

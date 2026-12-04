@@ -8,6 +8,7 @@ import '../../../../shared/utils/service_schedule.dart';
 import '../../../../shared/repositories/service_request_repository.dart';
 import '../../../../shared/services/client_theme_controller.dart';
 import '../../../../shared/widgets/action_confirmation_dialog.dart';
+import '../../../../shared/widgets/cancel_reason_dialog.dart';
 import '../../../../shared/widgets/live_profile_avatar.dart';
 import '../../../../shared/widgets/booking_details_cards.dart';
 import '../../../../shared/screens/public_profile_screen.dart';
@@ -39,19 +40,28 @@ class _ClientRequestDetailsScreenState
   String _dateRange(ServiceRequest request) => serviceScheduleLabel(request);
 
   Future<void> _cancel() async {
-    final confirmed = await showActionConfirmation(
+    final choice = await showCancelReasonDialog(
       context,
       title: 'Cancel this booking?',
       message:
-          'Are you sure you want to cancel ${_request.title}? This action cannot be undone.',
+          'Why are you cancelling ${_request.title}? This action cannot be undone.',
+      reasons: clientCancelReasons,
       confirmLabel: 'Cancel booking',
-      icon: Icons.event_busy_outlined,
     );
-    if (!confirmed || _saving) return;
+    if (choice == null || _saving || !mounted) return;
     setState(() => _saving = true);
     try {
-      await ServiceRequestRepository().cancel(request: _request);
+      await ServiceRequestRepository().cancel(
+        request: _request,
+        reason: choice.reason,
+        note: choice.note,
+      );
       if (mounted) Navigator.pop(context);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not cancel request: $error')),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }

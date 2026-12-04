@@ -6,6 +6,41 @@ import 'package:my_app/features/auth/presentation/widgets/policy_dialog.dart';
 import 'package:my_app/shared/theme/app_theme.dart';
 
 void main() {
+  testWidgets('settings policies can be read without accepting again', (
+    tester,
+  ) async {
+    for (final terms in [true, false]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => PolicyDialog.readOnly(terms: terms),
+                ),
+                child: const Text('Read policy'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Read policy'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(terms ? 'Terms and Conditions' : 'Security Policy'),
+        findsOneWidget,
+      );
+      expect(find.byType(CheckboxListTile), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('policy-expand')));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Restore popup size'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('policy-close')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PolicyDialog), findsNothing);
+    }
+  });
+
   testWidgets(
     'security policy has full content and shares consent with terms',
     (tester) async {
@@ -27,8 +62,10 @@ void main() {
       expect(find.text('19. ACKNOWLEDGMENT'), findsOneWidget);
       expect(find.text('2.1 Authentication'), findsOneWidget);
       expect(
-        find.textContaining('[Insert Official Security Email]'),
-        findsNWidgets(2),
+        find.textContaining(
+          'Security Contact: During the project demonstration',
+        ),
+        findsOneWidget,
       );
       expect(accepted, isFalse);
       await tester.tap(find.byKey(const ValueKey('policy-expand')));
@@ -94,11 +131,8 @@ void main() {
       );
       await openTerms(tester);
       expect(find.text('25. ACCEPTANCE'), findsOneWidget);
-      expect(find.textContaining('[Insert Date]'), findsOneWidget);
-      expect(
-        find.textContaining('[Insert Official Support Email]'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('November 14, 2026'), findsOneWidget);
+      expect(find.text('SwiftServe Project Team'), findsOneWidget);
       final normalWidth = tester
           .getSize(find.byKey(const ValueKey('policy-sheet')))
           .width;

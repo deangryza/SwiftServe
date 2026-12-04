@@ -14,9 +14,14 @@ class PolicyDialog extends StatefulWidget {
     required this.onChanged,
   });
 
+  /// Reading an existing policy from Settings must not change consent.
+  const PolicyDialog.readOnly({super.key, required this.terms})
+    : consent = null,
+      onChanged = null;
+
   final bool terms;
-  final ValueListenable<(bool, bool)> consent;
-  final ValueChanged<bool> onChanged;
+  final ValueListenable<(bool, bool)>? consent;
+  final ValueChanged<bool>? onChanged;
 
   @override
   State<PolicyDialog> createState() => _PolicyDialogState();
@@ -107,27 +112,28 @@ class _PolicyDialogState extends State<PolicyDialog> {
                         ),
                         const SizedBox(height: 16),
                         const Divider(),
-                        ValueListenableBuilder<(bool, bool)>(
-                          valueListenable: widget.consent,
-                          builder: (context, state, _) => CheckboxListTile(
-                            key: ValueKey(
-                              widget.terms
-                                  ? 'terms-dialog-consent'
-                                  : 'security-dialog-consent',
-                            ),
-                            contentPadding: EdgeInsets.zero,
-                            controlAffinity: ListTileControlAffinity.leading,
-                            value: state.$1,
-                            onChanged: state.$2
-                                ? (value) => widget.onChanged(value ?? false)
-                                : null,
-                            activeColor: AppTheme.yellow,
-                            checkColor: AppTheme.ink,
-                            title: const Text(
-                              'I have read and agree to the Terms and Conditions and Security Policy.',
+                        if (widget.consent != null)
+                          ValueListenableBuilder<(bool, bool)>(
+                            valueListenable: widget.consent!,
+                            builder: (context, state, _) => CheckboxListTile(
+                              key: ValueKey(
+                                widget.terms
+                                    ? 'terms-dialog-consent'
+                                    : 'security-dialog-consent',
+                              ),
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: state.$1,
+                              onChanged: state.$2
+                                  ? (value) => widget.onChanged!(value ?? false)
+                                  : null,
+                              activeColor: AppTheme.yellow,
+                              checkColor: AppTheme.ink,
+                              title: const Text(
+                                'I have read and agree to the Terms and Conditions and Security Policy.',
+                              ),
                             ),
                           ),
-                        ),
                         const SizedBox(height: 12),
                         Align(
                           alignment: Alignment.centerRight,
