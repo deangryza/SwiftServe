@@ -113,6 +113,17 @@ class _PostDetails {
 }
 
 class ServiceRequestRepository {
+  static const maxRequiredWorkers = 20;
+  static void validateRequiredWorkers(int requiredWorkers) {
+    if (requiredWorkers < 1 || requiredWorkers > maxRequiredWorkers) {
+      throw ArgumentError.value(
+        requiredWorkers,
+        'requiredWorkers',
+        'Choose between 1 and $maxRequiredWorkers workers.',
+      );
+    }
+  }
+
   ServiceRequestRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
@@ -139,7 +150,9 @@ class ServiceRequestRepository {
     JobLocationSelection? location,
     ErrandDetails? errand,
     String? repostSourceId,
+    int requiredWorkers = 1,
   }) async {
+    validateRequiredWorkers(requiredWorkers);
     final details = _PostDetails(
       title: title,
       category: category,
@@ -157,6 +170,9 @@ class ServiceRequestRepository {
       'clientName': clientName,
       ...details.publicFields(),
       'status': ServiceRequestStatus.pending.name,
+      'requiredWorkers': requiredWorkers,
+      'acceptedWorkersCount': 0,
+      'hiringStatus': HiringStatus.open.wireValue,
       'createdAt': FieldValue.serverTimestamp(),
     };
     final privateLocation = details.privateLocation();
@@ -452,75 +468,100 @@ class ServiceRequestRepository {
         .doc(request.id);
     final applicationsRef = requestRef.collection('applications');
     final selectedRef = applicationsRef.doc(application.workerId);
-    final conversationRef = _firestore
-        .collection('conversations')
-        .doc(
-          conversationIdFor(
-            clientId: request.clientId,
-            workerId: application.workerId,
-          ),
-        );
     final notificationRef = _firestore.collection('notifications').doc();
-    final applicationSnapshot = await applicationsRef.get();
 
     await _firestore.runTransaction((transaction) async {
       final latestRequest = await transaction.get(requestRef);
       final selected = await transaction.get(selectedRef);
-      if (latestRequest.data()?['status'] != 'pending') {
-        throw StateError('A worker has already been selected.');
+      if (!latestRequest.exists) {
+        throw StateError('This request no longer exists.');
+      }
+      final latest = ServiceRequest.fromMap(request.id, latestRequest.data()!);
+      if (latest.status != ServiceRequestStatus.pending ||
+          latest.remainingWorkerPositions == 0) {
+        throw StateError('All worker positions have already been filled.');
       }
       if (!selected.exists ||
           selected.data()?['status'] != ServiceApplicationStatus.pending.name) {
         throw StateError('This application is no longer available.');
       }
 
-      transaction.update(requestRef, {
-        'status': ServiceRequestStatus.accepted.name,
-        'workerId': application.workerId,
-        'workerName': application.workerName,
-        'acceptedAt': FieldValue.serverTimestamp(),
-      });
-      for (final document in applicationSnapshot.docs) {
-        transaction.update(document.reference, {
-          'status': document.id == application.workerId
-              ? ServiceApplicationStatus.accepted.name
-              : ServiceApplicationStatus.rejected.name,
-          'reviewedAt': FieldValue.serverTimestamp(),
+      final acceptedWorkersCount = latest.acceptedWorkersCount + 1;
+      final fullyStaffed = acceptedWorkersCount >= latest.requiredWorkers;
+      final requestUpdate = <String, dynamic>{
+        'status': fullyStaffed
+            ? ServiceRequestStatus.accepted.name
+            : ServiceRequestStatus.pending.name,
+        'acceptedWorkersCount': acceptedWorkersCount,
+        'hiringStatus': fullyStaffed
+            ? HiringStatus.fullyStaffed.wireValue
+            : HiringStatus.partiallyFilled.wireValue,
+        // Gives the rules a stable link to the application accepted in this
+        // transaction; it is not used as a booking or lifecycle field.
+        'lastAcceptedWorkerId': application.workerId,
+      };
+      // Safely bring a pre-staffing request onto the default one-worker
+      // schema at the moment its first worker is accepted.
+      if (latestRequest.data()?['requiredWorkers'] is! int) {
+        requestUpdate['requiredWorkers'] = latest.requiredWorkers;
+      }
+
+      // Keep the first accepted worker in the legacy fields. Existing chat,
+      // tracking, review and SOS flows continue to use this primary worker.
+      if (latest.workerId == null || latest.workerId!.isEmpty) {
+        requestUpdate.addAll({
+          'workerId': application.workerId,
+          'workerName': application.workerName,
+          'acceptedAt': FieldValue.serverTimestamp(),
         });
       }
-      transaction.set(conversationRef, {
-        'requestId': request.id,
-        'participantIds': [request.clientId, application.workerId],
-        'clientId': request.clientId,
-        'clientName': request.clientName,
-        'workerId': application.workerId,
-        'workerName': application.workerName,
-        'lastMessage': 'Application accepted',
-        'updatedAt': FieldValue.serverTimestamp(),
+      transaction.update(requestRef, requestUpdate);
+      transaction.update(selectedRef, {
+        'status': ServiceApplicationStatus.accepted.name,
+        'acceptedAt': FieldValue.serverTimestamp(),
+        'reviewedAt': FieldValue.serverTimestamp(),
       });
+
+      // A legacy conversation remains available for the primary worker once
+      // the request is fully staffed. Extra worker chats are deliberately out
+      // of scope for this simple implementation.
+      final primaryWorkerId = latest.workerId?.trim().isNotEmpty == true
+          ? latest.workerId!
+          : application.workerId;
+      final primaryWorkerName = latest.workerName?.trim().isNotEmpty == true
+          ? latest.workerName!
+          : application.workerName;
+      if (fullyStaffed) {
+        final conversationRef = _firestore
+            .collection('conversations')
+            .doc(
+              conversationIdFor(
+                clientId: latest.clientId,
+                workerId: primaryWorkerId,
+              ),
+            );
+        transaction.set(conversationRef, {
+          'requestId': request.id,
+          'participantIds': [latest.clientId, primaryWorkerId],
+          'clientId': latest.clientId,
+          'clientName': latest.clientName,
+          'workerId': primaryWorkerId,
+          'workerName': primaryWorkerName,
+          'lastMessage': 'Application accepted',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
       transaction.set(notificationRef, {
         'recipientId': application.workerId,
-        'senderId': request.clientId,
+        'senderId': latest.clientId,
         'requestId': request.id,
         'type': 'applicationAccepted',
         'title': 'Application accepted',
-        'body': '${request.clientName} selected you for ${request.title}.',
+        'body': '${latest.clientName} accepted you for ${latest.title}.',
         'read': false,
         'createdAt': FieldValue.serverTimestamp(),
       });
     });
-
-    await _notifyRejectedApplicants(
-      request: request,
-      workerIds: applicationSnapshot.docs
-          .where(
-            (document) =>
-                document.id != application.workerId &&
-                document.data()['status'] ==
-                    ServiceApplicationStatus.pending.name,
-          )
-          .map((document) => document.id),
-    );
   }
 
   Future<void> accept({
@@ -732,35 +773,6 @@ class ServiceRequestRepository {
       title: 'Application withdrawn',
       body: '$workerName withdrew from ${request.title}. Reason: $reason',
     );
-  }
-
-  /// Tells applicants who were not chosen. Small batches keep each write
-  /// within the security rules' per-request document-read limit.
-  Future<void> _notifyRejectedApplicants({
-    required ServiceRequest request,
-    required Iterable<String> workerIds,
-  }) async {
-    final recipients = workerIds.toList();
-    for (var start = 0; start < recipients.length; start += 5) {
-      final batch = _firestore.batch();
-      for (final workerId in recipients.skip(start).take(5)) {
-        batch.set(
-          _firestore.collection('notifications').doc(),
-          _notificationData(
-            recipientId: workerId,
-            senderId: request.clientId,
-            requestId: request.id,
-            type: 'applicationRejected',
-            title: 'Application not selected',
-            body:
-                '${request.clientName} chose another worker for ${request.title}.',
-          ),
-        );
-      }
-      try {
-        await batch.commit();
-      } catch (_) {}
-    }
   }
 
   /// Moves an ongoing errand one stage forward.

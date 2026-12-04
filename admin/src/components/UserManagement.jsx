@@ -17,6 +17,7 @@ import toast from "react-hot-toast";
 import UserFilters from "./UserFilters";
 import UserTable from "./UserTable";
 import UserDetailsModal from "./UserDetailsModal";
+import SuspensionModal from './SuspensionModal';
 
 const SUMMARY_CONFIG = [
   {
@@ -59,6 +60,7 @@ export default function UserManagement() {
   const [roleFilter, setRoleFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [selectedUser, setSelectedUser] = useState(null);
+  const [suspensionUser, setSuspensionUser] = useState(null);
   const saveName = async fullName => {
     const { item } = await apiRequest('/api/admin/users/' + encodeURIComponent(selectedUser.id), { method: 'PATCH', body: JSON.stringify({ fullName }) });
     setUserList(previous => previous.map(user => user.id === item.id ? item : user));
@@ -168,20 +170,12 @@ export default function UserManagement() {
     );
   };
 
-  const handleSuspend = (user) => {
-    updateStatus(
-      user,
-      "Suspended",
-      `${user?.name ?? "User"} has been suspended.`
-    );
-  };
+  const handleSuspend = (user) => setSuspensionUser(user);
 
-  const handleReactivate = (user) => {
-    updateStatus(
-      user,
-      "Approved",
-      `${user?.name ?? "User"} has been reactivated.`
-    );
+  const handleReactivate = (user) => setSuspensionUser(user);
+  const suspensionChanged = item => {
+    setUserList(previous => previous.map(user => user.id === item.id ? item : user));
+    toast.success(`${item.name || 'User'} account status updated.`);
   };
 
   // ----------------------------------------
@@ -263,6 +257,7 @@ export default function UserManagement() {
         onSaveName={access.can('users.edit') ? saveName : undefined}
         onClose={() => setSelectedUser(null)}
       />
+      <SuspensionModal user={suspensionUser} onClose={() => setSuspensionUser(null)} onChanged={suspensionChanged} />
     </div>
   );
 }

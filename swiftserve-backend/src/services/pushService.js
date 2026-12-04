@@ -79,6 +79,13 @@ async function claim(db, eventId) {
 }
 
 const clip = (value, max) => String(value ?? '').slice(0, max);
+const accountSuspended = account => {
+  if (account?.accountStatus !== 'suspended') return false;
+  const recovery = account.suspensionRecoveryAt;
+  if (!recovery) return true;
+  const at = typeof recovery.toMillis === 'function' ? recovery.toMillis() : new Date(recovery).getTime();
+  return !Number.isFinite(at) || at > Date.now();
+};
 
 async function pushNotification({ db, messaging, id, notification }) {
   const recipientId = notification.recipientId;
@@ -106,6 +113,10 @@ async function pushChat({ db, messaging, id, conversation }) {
   const hiddenFor = Array.isArray(conversation.hiddenFor) ? conversation.hiddenFor : [];
   for (const recipientId of participantIds) {
     if (!isId(recipientId) || recipientId === lastSenderId || hiddenFor.includes(recipientId)) continue;
+    const recipient = await db.collection('users').doc(recipientId).get();
+    // Queued messages remain in Firestore; no chat notification reaches a
+    // suspended recipient and reveals that a message is waiting.
+    if (accountSuspended(recipient.data())) continue;
     // Message text is never sent through push; it may be private.
     await sendToUser({
       db,

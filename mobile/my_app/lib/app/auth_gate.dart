@@ -14,6 +14,7 @@ import '../shared/repositories/profile_repository.dart';
 import '../shared/services/client_theme_controller.dart';
 import '../shared/services/national_id_mock_client.dart';
 import '../features/auth/presentation/screens/national_id_mock_screen.dart';
+import '../features/auth/presentation/screens/account_suspended_screen.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -68,6 +69,12 @@ class _AuthGateState extends State<AuthGate> {
                 return const GoogleProfileSetupScreen();
               }
               return const ProfileCompletionScreen();
+            }
+            if (profile.isSuspended) {
+              return AccountSuspendedScreen(
+                key: ValueKey('${profile.id}-suspended'),
+                profile: profile,
+              );
             }
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) ExpiryPushService.instance.profileReady(profile.id);

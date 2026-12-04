@@ -4,6 +4,7 @@ const multer = require('multer');
 
 const authenticateUser = require('../middleware/authMiddleware');
 const { db, storage } = require('../config/firebase');
+const { requireActiveAccount } = require('../services/accountSuspensionService');
 const {
   FaceDetectionError,
   VerificationConflictError,
@@ -67,7 +68,7 @@ const createVerificationRouter = ({
 } = {}) => {
   const router = express.Router();
 
-  router.post(['/verify', '/verify/face'], authenticate, attemptLimiter, (req, res, next) => {
+  router.post(['/verify', '/verify/face'], authenticate, requireActiveAccount({ db: database }), attemptLimiter, (req, res, next) => {
     if (process.env.NATIONAL_ID_MOCK_ENABLED === 'true') {
       return res.status(503).json({ code: 'USE_MOCK_IDENTITY_SESSION', message: 'The isolated identity demo cannot use the legacy worker auto-approval path.' });
     }

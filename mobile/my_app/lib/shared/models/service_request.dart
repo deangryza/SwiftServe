@@ -16,6 +16,29 @@ enum ServiceRequestStatus {
   );
 }
 
+/// Staffing is deliberately separate from the work lifecycle in [status].
+/// Its wire values follow the existing lower-case Firestore convention.
+enum HiringStatus {
+  open,
+  partiallyFilled,
+  fullyStaffed,
+  closed;
+
+  static HiringStatus fromWire(Object? value) => switch (value) {
+    'partially_filled' => HiringStatus.partiallyFilled,
+    'fully_staffed' => HiringStatus.fullyStaffed,
+    'closed' => HiringStatus.closed,
+    _ => HiringStatus.open,
+  };
+
+  String get wireValue => switch (this) {
+    HiringStatus.open => 'open',
+    HiringStatus.partiallyFilled => 'partially_filled',
+    HiringStatus.fullyStaffed => 'fully_staffed',
+    HiringStatus.closed => 'closed',
+  };
+}
+
 enum JobModality {
   onsite('On-site'),
   online('Online'),
@@ -93,6 +116,9 @@ class ServiceRequest {
     this.itemCostEstimate,
     this.distanceKm,
     this.errandStage,
+    this.requiredWorkers = 1,
+    this.acceptedWorkersCount = 0,
+    this.hiringStatus = HiringStatus.open,
   });
 
   final String id;
@@ -128,6 +154,31 @@ class ServiceRequest {
   final double? itemCostEstimate;
   final double? distanceKm;
   final ErrandStage? errandStage;
+  final int requiredWorkers;
+  final int acceptedWorkersCount;
+  final HiringStatus hiringStatus;
+
+  int get remainingWorkerPositions =>
+      (requiredWorkers - acceptedWorkersCount).clamp(0, requiredWorkers).toInt();
+
+  /// Derives compatibility state from legacy assignment fields when the
+  /// newer staffing fields were not maintained by the old one-worker flow.
+  HiringStatus get resolvedHiringStatus {
+    if (status == ServiceRequestStatus.cancelled ||
+        status == ServiceRequestStatus.expired) {
+      return HiringStatus.closed;
+    }
+    if (acceptedWorkersCount >= requiredWorkers) {
+      return HiringStatus.fullyStaffed;
+    }
+    if (acceptedWorkersCount > 0) return HiringStatus.partiallyFilled;
+    return HiringStatus.open;
+  }
+
+  bool get isAcceptingApplications =>
+      resolvedHiringStatus != HiringStatus.closed &&
+      resolvedHiringStatus != HiringStatus.fullyStaffed &&
+      status == ServiceRequestStatus.pending;
 
   bool get isErrand => modality == JobModality.errand;
 
@@ -182,6 +233,27 @@ class ServiceRequest {
     final dropoffAreaPosition = JobCoordinate.fromGeoPoint(
       data['dropoffAreaPosition'],
     );
+    final status = ServiceRequestStatus.fromWire(data['status']);
+    final requiredWorkers = data['requiredWorkers'] is int &&
+            (data['requiredWorkers'] as int) > 0
+        ? data['requiredWorkers'] as int
+        : 1;
+    final storedAccepted = data['acceptedWorkersCount'] is int &&
+            (data['acceptedWorkersCount'] as int) >= 0
+        ? data['acceptedWorkersCount'] as int
+        : 0;
+    final legacyAssigned = (data['workerId']?.toString().trim().isNotEmpty ??
+            false) &&
+        [
+          ServiceRequestStatus.accepted,
+          ServiceRequestStatus.ongoing,
+          ServiceRequestStatus.completed,
+        ].contains(status);
+    // `max` protects requests accepted by the legacy flow after these fields
+    // were introduced but before Phase 2 writes individual booking counts.
+    final acceptedWorkersCount = storedAccepted < (legacyAssigned ? 1 : 0)
+        ? 1
+        : storedAccepted;
     return ServiceRequest(
       id: id,
       clientId: data['clientId'] is String ? data['clientId'] as String : '',
@@ -191,7 +263,7 @@ class ServiceRequest {
       location: (data['location'] ?? '').toString(),
       description: (data['description'] ?? '').toString(),
       budget: (data['budget'] as num?)?.toDouble() ?? 0,
-      status: ServiceRequestStatus.fromWire(data['status']),
+      status: status,
       modality: JobModality.fromWire(data['modality']),
       areaLatitude: areaPosition?.latitude,
       areaLongitude: areaPosition?.longitude,
@@ -215,6 +287,9 @@ class ServiceRequest {
       itemCostEstimate: (data['itemCostEstimate'] as num?)?.toDouble(),
       distanceKm: (data['distanceKm'] as num?)?.toDouble(),
       errandStage: ErrandStage.fromWire(data['errandStage']),
+      requiredWorkers: requiredWorkers,
+      acceptedWorkersCount: acceptedWorkersCount,
+      hiringStatus: HiringStatus.fromWire(data['hiringStatus']),
     );
   }
 }

@@ -2,6 +2,8 @@ const express = require('express');
 const { ipKeyGenerator, rateLimit } = require('express-rate-limit');
 
 const authenticateUser = require('../middleware/authMiddleware');
+const { db } = require('../config/firebase');
+const { requireActiveAccount } = require('../services/accountSuspensionService');
 const { markSafe, raiseSos } = require('../controllers/sosController');
 
 // Generous: repeated presses only refresh the location of the same alert.
@@ -19,7 +21,8 @@ const limiter = rateLimit({
 
 const router = express.Router();
 
-router.post('/', authenticateUser, limiter, raiseSos);
-router.post('/:id/safe', authenticateUser, limiter, markSafe);
+const active = requireActiveAccount({ db });
+router.post('/', authenticateUser, active, limiter, raiseSos);
+router.post('/:id/safe', authenticateUser, active, limiter, markSafe);
 
 module.exports = router;

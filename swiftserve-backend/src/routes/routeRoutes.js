@@ -2,6 +2,8 @@ const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 
 const authenticateUser = require('../middleware/authMiddleware');
+const { db } = require('../config/firebase');
+const { requireActiveAccount } = require('../services/accountSuspensionService');
 const { getRoadRoute } = require('../services/routingService');
 
 const MAX_DISTANCE_KM = 200;
@@ -38,7 +40,7 @@ const haversineKm = (a, b) => {
 
 const router = express.Router();
 
-router.post('/errand', authenticateUser, limiter, async (req, res, next) => {
+router.post('/errand', authenticateUser, requireActiveAccount({ db }), limiter, async (req, res, next) => {
   const from = parsePoint(req.body?.from);
   const to = parsePoint(req.body?.to);
   if (!from || !to) {

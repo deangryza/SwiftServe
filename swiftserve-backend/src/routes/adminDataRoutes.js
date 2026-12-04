@@ -4,6 +4,7 @@ const { db, auth } = require('../config/firebase');
 const requireAdmin = require('../middleware/adminMiddleware');
 const { rolesOf } = require('../controllers/userController');
 const { PERMISSIONS, can, actorOf, addAudit, auditData } = require('../services/adminAccessService');
+const { suspended, suspensionPayload } = require('../services/accountSuspensionService');
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -24,12 +25,24 @@ function normalize(kind, document) {
   const base = { ...data, id: document.id, createdAt: iso(data.createdAt), updatedAt: iso(data.updatedAt) };
   if (kind === 'users') return { ...base, name: data.fullName || data.name || data.email || document.id,
     role: title(data.role), roles: rolesOf(data).map(title), location: data.address || '', phone: data.phoneNumber || '',
-    status: data.accountStatus === 'suspended' ? 'Suspended' : rolesOf(data).includes('worker') ? title(data.verificationStatus || 'pending') : 'Active',
+    status: suspended(data) ? 'Suspended' : rolesOf(data).includes('worker') ? title(data.verificationStatus || 'pending') : 'Active',
+    suspension: data.accountStatus === 'suspended' ? (() => {
+      const details = suspensionPayload(data);
+      return { ...details, startedAt: iso(details.startedAt), recoveryAt: iso(details.recoveryAt), expired: !suspended(data) };
+    })() : null,
     dateJoined: iso(data.createdAt).slice(0, 10), joinDate: iso(data.createdAt).slice(0, 10) };
-  if (kind === 'bookings') { const schedule = iso(data.schedule); return { ...base,
+  if (kind === 'bookings') { const schedule = iso(data.schedule);
+    const requiredWorkers = Number.isInteger(data.requiredWorkers) && data.requiredWorkers > 0 ? data.requiredWorkers : 1;
+    const legacyAccepted = Boolean(data.workerId) && ['accepted', 'ongoing', 'completed'].includes(data.status);
+    const acceptedWorkersCount = Math.max(Number.isInteger(data.acceptedWorkersCount) && data.acceptedWorkersCount >= 0 ? data.acceptedWorkersCount : 0, legacyAccepted ? 1 : 0);
+    const hiringStatus = ['cancelled', 'expired'].includes(data.status) ? 'closed'
+      : acceptedWorkersCount >= requiredWorkers ? 'fully_staffed'
+      : acceptedWorkersCount > 0 ? 'partially_filled' : 'open';
+    return { ...base,
     serviceTitle: data.title || '', providerName: data.workerName || 'Unassigned', clientName: data.clientName || '',
     date: schedule.slice(0, 10), time: schedule.slice(11, 16), amount: data.budget || 0,
-    status: title(data.status), schedule,
+    status: title(data.status), schedule, requiredWorkers, acceptedWorkersCount,
+    remainingWorkerPositions: Math.max(0, requiredWorkers - acceptedWorkersCount), hiringStatus,
     cancelReason: typeof data.cancelReason === 'string' ? data.cancelReason : '',
     cancelNote: typeof data.cancelNote === 'string' ? data.cancelNote : '',
     // Label only: raw uids stay out of the dashboard payload.
@@ -189,6 +202,86 @@ router.post('/categories', async (req, res, next) => {
     res.status(201).json({ item: { ...normalize('categories', await reference.get()), workerCount: 0, bookingCount: 0 } });
   } catch (error) { next(error); }
 });
+const SUSPENSION_REASONS = [
+  'Violation of Community Guidelines', 'Fraudulent or Suspicious Activity',
+  'Harassment or Inappropriate Behavior', 'False or Misleading Information',
+  'Multiple User Reports', 'Payment-Related Violation', 'Misuse of the Platform',
+  'Security or Account Safety Concern', 'Other',
+];
+const history = id => db.collection('users').doc(id).collection('suspension_history');
+function suspensionInput(body, { allowMissing = false } = {}) {
+  const reason = body.reason;
+  const note = body.note === undefined ? '' : body.note;
+  const permanent = body.permanent;
+  const recoveryAt = body.recoveryAt;
+  if (!allowMissing && (!SUSPENSION_REASONS.includes(reason) || typeof note !== 'string' || note.length > 5000 || typeof permanent !== 'boolean')) return null;
+  if (reason === 'Other' && (!body.customReason || typeof body.customReason !== 'string' || body.customReason.trim().length > 300)) return null;
+  if (permanent === false) {
+    const date = new Date(recoveryAt);
+    if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) return null;
+    return { reason: reason === 'Other' ? body.customReason.trim() : reason, reasonCategory: reason, note, permanent: false, recoveryAt: Timestamp.fromDate(date) };
+  }
+  if (permanent === true) return { reason: reason === 'Other' ? body.customReason.trim() : reason, reasonCategory: reason, note, permanent: true, recoveryAt: null };
+  return allowMissing ? {} : null;
+}
+async function managedUser(req, res, id) {
+  if (id === req.user.uid) { res.status(400).json({ message: 'You cannot change your own account status.' }); return null; }
+  const [profile, user] = await Promise.all([db.collection('users').doc(id).get(), auth.getUser(id)]);
+  if (!profile.exists) { res.status(404).json({ message: 'User not found.' }); return null; }
+  if (user.customClaims?.admin || user.customClaims?.staff) { res.status(400).json({ message: 'Administrator accounts cannot be managed here.' }); return null; }
+  const roles = rolesOf(profile.data());
+  if (!can(req.adminAccess, 'users.manage') && !roles.some(role => can(req.adminAccess, `${role === 'worker' ? 'workers' : 'clients'}.manage`))) { res.sendStatus(403); return null; }
+  return { profile, roles };
+}
+router.get('/users/:id/suspensions', async (req, res, next) => {
+  try {
+    if (!await managedUser(req, res, req.params.id)) return;
+    const snapshot = await history(req.params.id).orderBy('occurredAt', 'desc').limit(100).get();
+    res.json({ items: snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), occurredAt: iso(doc.data().occurredAt), recoveryAt: iso(doc.data().recoveryAt) })) });
+  } catch (error) { next(error); }
+});
+router.post('/users/:id/suspension', async (req, res, next) => {
+  try {
+    const managed = await managedUser(req, res, req.params.id); if (!managed) return;
+    const input = suspensionInput(req.body); if (!input) return res.status(400).json({ message: 'Choose a valid reason, note, and future recovery date.' });
+    const ref = db.collection('users').doc(req.params.id), now = Timestamp.now(), record = history(req.params.id).doc();
+    const event = { action: 'suspended', userId: req.params.id, roles: managed.roles, ...input, startedAt: now, occurredAt: now, performedBy: req.user.uid, performedByEmail: req.user.email || '' };
+    const batch = db.batch();
+    batch.update(ref, { accountStatus: 'suspended', suspensionReason: input.reason, suspensionReasonCategory: input.reasonCategory, suspensionNote: input.note, suspensionPermanent: input.permanent, suspensionStartedAt: now, suspensionRecoveryAt: input.recoveryAt, suspensionUpdatedBy: req.user.uid, updatedAt: now });
+    batch.set(record, event);
+    batch.set(db.collection('notifications').doc(), { recipientId: req.params.id, senderId: 'system', requestId: '', title: 'Your account has been suspended', body: 'Open SwiftServe to view your account status and recovery information.', type: 'accountSuspended', read: false, createdAt: now });
+    addAudit(batch, actorOf(req), 'user.suspended', req.params.id, { reason: input.reason, permanent: input.permanent, recoveryAt: input.recoveryAt?.toDate().toISOString() || '' });
+    await batch.commit();
+    res.json({ item: normalize('users', await ref.get()) });
+  } catch (error) { next(error); }
+});
+router.patch('/users/:id/suspension', async (req, res, next) => {
+  try {
+    const managed = await managedUser(req, res, req.params.id); if (!managed) return;
+    if (!suspended(managed.profile.data())) return res.status(409).json({ message: 'This user does not have an active suspension.' });
+    const input = suspensionInput(req.body); if (!input) return res.status(400).json({ message: 'Choose a valid reason, note, and future recovery date.' });
+    const ref = db.collection('users').doc(req.params.id), now = Timestamp.now(), record = history(req.params.id).doc();
+    const prior = suspensionPayload(managed.profile.data());
+    const batch = db.batch();
+    batch.update(ref, { suspensionReason: input.reason, suspensionReasonCategory: input.reasonCategory, suspensionNote: input.note, suspensionPermanent: input.permanent, suspensionRecoveryAt: input.recoveryAt, suspensionUpdatedBy: req.user.uid, updatedAt: now });
+    batch.set(record, { action: 'modified', userId: req.params.id, roles: managed.roles, ...input, startedAt: managed.profile.data().suspensionStartedAt || now, occurredAt: now, previous: prior, performedBy: req.user.uid, performedByEmail: req.user.email || '' });
+    batch.set(db.collection('notifications').doc(), { recipientId: req.params.id, senderId: 'system', requestId: '', title: 'Your suspension has been updated', body: 'Open SwiftServe to view your current recovery information.', type: 'accountSuspensionUpdated', read: false, createdAt: now });
+    addAudit(batch, actorOf(req), 'user.suspension_modified', req.params.id, { reason: input.reason, permanent: input.permanent });
+    await batch.commit(); res.json({ item: normalize('users', await ref.get()) });
+  } catch (error) { next(error); }
+});
+router.delete('/users/:id/suspension', async (req, res, next) => {
+  try {
+    const managed = await managedUser(req, res, req.params.id); if (!managed) return;
+    if (!managed.profile.data().accountStatus || managed.profile.data().accountStatus !== 'suspended') return res.status(409).json({ message: 'This user is not suspended.' });
+    const ref = db.collection('users').doc(req.params.id), now = Timestamp.now(), batch = db.batch();
+    batch.update(ref, { accountStatus: 'active', suspensionLiftedAt: now, suspensionLiftedBy: req.user.uid, updatedAt: now });
+    batch.set(history(req.params.id).doc(), { action: 'lifted', userId: req.params.id, roles: managed.roles, occurredAt: now, prior: suspensionPayload(managed.profile.data()), performedBy: req.user.uid, performedByEmail: req.user.email || '' });
+    batch.set(db.collection('notifications').doc(), { recipientId: req.params.id, senderId: 'system', requestId: '', title: 'Account access restored', body: 'An administrator has lifted your account suspension.', type: 'accountRecovered', read: false, createdAt: now });
+    addAudit(batch, actorOf(req), 'user.suspension_lifted', req.params.id, {}); await batch.commit();
+    res.json({ item: normalize('users', await ref.get()) });
+  } catch (error) { next(error); }
+});
 router.patch('/:kind/:id', async (req, res, next) => {
   try {
     const { kind, id } = req.params;
@@ -211,9 +304,8 @@ router.patch('/:kind/:id', async (req, res, next) => {
         const roles = rolesOf(snapshot.data());
         if (!can(req.adminAccess, 'users.manage') && !roles.some(role => can(req.adminAccess, `${role === 'worker' ? 'workers' : 'clients'}.manage`))) return res.sendStatus(403);
         await db.collection('admin_audit_logs').add(auditData(actorOf(req), 'user.status_requested', id, { status: req.body.status }));
-        await auth.updateUser(id, { disabled: req.body.status === 'Suspended' });
-        if (req.body.status === 'Suspended') await auth.revokeRefreshTokens(id);
-        update = { accountStatus: req.body.status === 'Suspended' ? 'suspended' : 'active' };
+        if (req.body.status === 'Suspended') return res.status(400).json({ message: 'Use the suspension form to choose a reason and duration.' });
+        update = { accountStatus: 'active' };
       }
     } else if (kind === 'bookings') {
       if (req.body.status !== 'Cancelled') return res.status(400).json({ message: 'Only cancellation is supported.' });

@@ -4,6 +4,7 @@ const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { IdentityService } = require('../identity/service');
 const { fields, fail } = require('../identity/policy');
 const { MAX_BYTES } = require('../services/verificationImagePolicy');
+const { requireActiveAccount } = require('../services/accountSuspensionService');
 
 function createIdentityRouters({ db, auth, admin, service = new IdentityService({ db }), limiter } = {}) {
   const user = express.Router(), review = express.Router();
@@ -36,7 +37,7 @@ function createIdentityRouters({ db, auth, admin, service = new IdentityService(
     keyGenerator: req => `${req.user.uid}:${ipKeyGenerator(req.ip)}`,
     handler: (_req, res) => res.status(429).json({ code: 'RATE_LIMITED' }),
   });
-  user.use(gate, authenticate);
+  user.use(gate, authenticate, requireActiveAccount({ db }));
   user.post('/sessions', attempts, safe(async (req, res) => {
     fields(req.body, ['requestId']);
     res.status(201).json(await service.create(req.user.uid, req.body.requestId));

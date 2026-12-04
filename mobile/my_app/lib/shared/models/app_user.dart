@@ -38,6 +38,12 @@ class AppUser {
     this.address = '',
     this.photoBase64 = '',
     this.createdAt,
+    this.accountStatus = 'active',
+    this.suspensionReason = '',
+    this.suspensionNote = '',
+    this.suspensionStartedAt,
+    this.suspensionRecoveryAt,
+    this.suspensionPermanent = false,
   });
 
   final String id;
@@ -52,6 +58,18 @@ class AppUser {
   final String address;
   final String photoBase64;
   final DateTime? createdAt;
+  final String accountStatus;
+  final String suspensionReason;
+  final String suspensionNote;
+  final DateTime? suspensionStartedAt;
+  final DateTime? suspensionRecoveryAt;
+  final bool suspensionPermanent;
+
+  /// Uses the recovery time from Firestore, so access returns even if a
+  /// backend recovery request has not yet updated the compatibility status.
+  bool get isSuspended => accountStatus == 'suspended' &&
+      (suspensionPermanent || suspensionRecoveryAt == null ||
+          suspensionRecoveryAt!.isAfter(DateTime.now()));
 
   bool hasRole(UserRole value) => roles.contains(value);
 
@@ -88,6 +106,16 @@ class AppUser {
       createdAt: data['createdAt'] is Timestamp
           ? (data['createdAt'] as Timestamp).toDate()
           : null,
+      accountStatus: (data['accountStatus'] ?? 'active').toString(),
+      suspensionReason: (data['suspensionReason'] ?? '').toString(),
+      suspensionNote: (data['suspensionNote'] ?? '').toString(),
+      suspensionStartedAt: data['suspensionStartedAt'] is Timestamp
+          ? (data['suspensionStartedAt'] as Timestamp).toDate()
+          : null,
+      suspensionRecoveryAt: data['suspensionRecoveryAt'] is Timestamp
+          ? (data['suspensionRecoveryAt'] as Timestamp).toDate()
+          : null,
+      suspensionPermanent: data['suspensionPermanent'] == true,
     );
   }
 }
