@@ -17,6 +17,15 @@ import '../../../../shared/utils/errand_location_validation.dart';
 import '../../../../shared/utils/service_schedule.dart';
 import '../../../../shared/widgets/job_location_picker.dart';
 
+String? validatePostRequiredWorkers(int? value) {
+  if (value == null ||
+      value < 1 ||
+      value > ServiceRequestRepository.maxRequiredWorkers) {
+    return 'Choose between 1 and ${ServiceRequestRepository.maxRequiredWorkers} workers';
+  }
+  return null;
+}
+
 String? resolvePostCategory(
   List<String> categories,
   String? requestedCategory,
@@ -87,8 +96,10 @@ class _PostRequestScreenState extends State<PostRequestScreen> {
   final _descriptionController = TextEditingController();
   final _errandItemsController = TextEditingController();
   final _itemCostController = TextEditingController();
+  final _requiredWorkersController = TextEditingController(text: '1');
 
   String? _selectedCategory;
+  int _requiredWorkers = 1;
   DateTime? _fromDate;
   DateTime? _toDate;
   TimeOfDay? _startTime;
@@ -206,6 +217,10 @@ class _PostRequestScreenState extends State<PostRequestScreen> {
       _itemCostController.text = amount(request.itemCostEstimate!);
     }
     _selectedCategory = request.category;
+    _requiredWorkers = request.requiredWorkers
+        .clamp(1, ServiceRequestRepository.maxRequiredWorkers)
+        .toInt();
+    _requiredWorkersController.text = '$_requiredWorkers';
     _modality = request.modality;
     final start = request.scheduleFrom ?? request.schedule;
     if (start != null && !_isReposting) {
@@ -256,6 +271,7 @@ class _PostRequestScreenState extends State<PostRequestScreen> {
     _descriptionController.dispose();
     _errandItemsController.dispose();
     _itemCostController.dispose();
+    _requiredWorkersController.dispose();
     super.dispose();
   }
 
@@ -493,6 +509,7 @@ class _PostRequestScreenState extends State<PostRequestScreen> {
         modality: _modality,
         location: _modality.needsLocation ? _selectedLocation : null,
         errand: _errandDetails(),
+        requiredWorkers: _requiredWorkers,
       );
 
       if (!mounted) return;
@@ -603,9 +620,7 @@ class _PostRequestScreenState extends State<PostRequestScreen> {
       focusedBorder: outline.copyWith(
         borderSide: BorderSide(color: text, width: 1.2),
       ),
-      errorBorder: outline.copyWith(
-        borderSide: BorderSide(color: text),
-      ),
+      errorBorder: outline.copyWith(borderSide: BorderSide(color: text)),
       focusedErrorBorder: outline.copyWith(
         borderSide: BorderSide(color: text, width: 1.2),
       ),
@@ -626,6 +641,82 @@ class _PostRequestScreenState extends State<PostRequestScreen> {
           fontWeight: FontWeight.w700,
         ),
       ),
+    );
+  }
+
+  void _changeRequiredWorkers(int change) {
+    final next = _requiredWorkers + change;
+    if (next > ServiceRequestRepository.maxRequiredWorkers) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You can choose up to 20 workers.')),
+      );
+      return;
+    }
+    if (next < 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You need at least 1 worker.')),
+      );
+      return;
+    }
+    setState(() {
+      _requiredWorkers = next;
+      _requiredWorkersController.text = '$next';
+    });
+  }
+
+  Widget _requiredWorkersField(Color field, Color border, Color text) {
+    return TextFormField(
+      key: const ValueKey('post-job-required-workers'),
+      controller: _requiredWorkersController,
+      keyboardType: TextInputType.number,
+      textAlign: TextAlign.center,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(2),
+      ],
+      style: TextStyle(color: text, fontSize: 16, fontWeight: FontWeight.w700),
+      decoration:
+          _inputDecoration(
+            hint: '1',
+            field: field,
+            border: border,
+            text: text,
+            muted: text,
+          ).copyWith(
+            contentPadding: EdgeInsets.zero,
+            prefixIcon: IconButton(
+              tooltip: 'Fewer workers',
+              onPressed: () => _changeRequiredWorkers(-1),
+              icon: const Icon(Icons.keyboard_arrow_down_rounded),
+            ),
+            suffixIcon: IconButton(
+              tooltip: 'More workers',
+              onPressed: () => _changeRequiredWorkers(1),
+              icon: const Icon(Icons.keyboard_arrow_up_rounded),
+            ),
+          ),
+      validator: (value) =>
+          validatePostRequiredWorkers(int.tryParse(value ?? '')),
+      onChanged: (value) {
+        final count = int.tryParse(value);
+        if (count == null) return;
+        if (count > ServiceRequestRepository.maxRequiredWorkers) {
+          _requiredWorkersController.text =
+              '${ServiceRequestRepository.maxRequiredWorkers}';
+          _requiredWorkers = ServiceRequestRepository.maxRequiredWorkers;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('You can choose up to 20 workers.')),
+          );
+        } else if (count < 1) {
+          _requiredWorkersController.text = '1';
+          _requiredWorkers = 1;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('You need at least 1 worker.')),
+          );
+        } else {
+          _requiredWorkers = count;
+        }
+      },
     );
   }
 
@@ -753,99 +844,128 @@ class _PostRequestScreenState extends State<PostRequestScreen> {
                     ),
                     const SizedBox(height: 24),
                     _formSection(
-                      child: Column(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _label('Category', text),
-                          StreamBuilder<List<String>>(
-                            stream: _categoryNames,
-                            builder: (context, snapshot) {
-                              if (snapshot.hasError) {
-                                return InputDecorator(
-                                  decoration:
-                                      _inputDecoration(
-                                        hint: 'Could not load categories',
+                          Expanded(
+                            flex: 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _label('Category', text),
+                                StreamBuilder<List<String>>(
+                                  stream: _categoryNames,
+                                  builder: (context, snapshot) {
+                                    if (snapshot.hasError) {
+                                      return InputDecorator(
+                                        decoration:
+                                            _inputDecoration(
+                                              hint: 'Could not load categories',
+                                              field: field,
+                                              border: border,
+                                              text: text,
+                                              muted: muted,
+                                            ).copyWith(
+                                              errorText:
+                                                  'Could not load categories',
+                                            ),
+                                        child: Text(
+                                          'Try again shortly.',
+                                          style: TextStyle(color: text),
+                                        ),
+                                      );
+                                    }
+                                    if (!snapshot.hasData) {
+                                      return InputDecorator(
+                                        decoration: _inputDecoration(
+                                          hint: 'Loading categories...',
+                                          field: field,
+                                          border: border,
+                                          text: text,
+                                          muted: muted,
+                                        ),
+                                        child: const LinearProgressIndicator(),
+                                      );
+                                    }
+
+                                    final categories = [...snapshot.data!]
+                                      ..sort(
+                                        (left, right) => left
+                                            .toLowerCase()
+                                            .compareTo(right.toLowerCase()),
+                                      );
+                                    final selectedCategory =
+                                        resolvePostCategory(
+                                          categories,
+                                          _selectedCategory,
+                                        );
+                                    if (selectedCategory != null) {
+                                      _selectedCategory = selectedCategory;
+                                    }
+
+                                    return DropdownButtonFormField<String>(
+                                      isExpanded: true,
+                                      key: ValueKey(selectedCategory),
+                                      initialValue: selectedCategory,
+                                      dropdownColor: surface,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyLarge
+                                          ?.copyWith(color: text, fontSize: 15),
+                                      decoration: _inputDecoration(
+                                        hint: categories.isEmpty
+                                            ? 'No active categories'
+                                            : 'Select category',
                                         field: field,
                                         border: border,
                                         text: text,
                                         muted: muted,
-                                      ).copyWith(
-                                        errorText: 'Could not load categories',
                                       ),
-                                  child: Text(
-                                    'Try again shortly.',
-                                    style: TextStyle(color: text),
-                                  ),
-                                );
-                              }
-                              if (!snapshot.hasData) {
-                                return InputDecorator(
-                                  decoration: _inputDecoration(
-                                    hint: 'Loading categories...',
-                                    field: field,
-                                    border: border,
-                                    text: text,
-                                    muted: muted,
-                                  ),
-                                  child: const LinearProgressIndicator(),
-                                );
-                              }
-
-                              final categories = [...snapshot.data!]
-                                ..sort(
-                                  (left, right) => left.toLowerCase().compareTo(
-                                    right.toLowerCase(),
-                                  ),
-                                );
-                              final selectedCategory = resolvePostCategory(
-                                categories,
-                                _selectedCategory,
-                              );
-                              if (selectedCategory != null) {
-                                _selectedCategory = selectedCategory;
-                              }
-
-                              return DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                key: ValueKey(selectedCategory),
-                                initialValue: selectedCategory,
-                                dropdownColor: surface,
-                                style: Theme.of(context).textTheme.bodyLarge
-                                    ?.copyWith(color: text, fontSize: 15),
-                                decoration: _inputDecoration(
-                                  hint: categories.isEmpty
-                                      ? 'No active categories'
-                                      : 'Select category',
-                                  field: field,
-                                  border: border,
-                                  text: text,
-                                  muted: muted,
-                                ),
-                                icon: Icon(
-                                  Icons.keyboard_arrow_down,
-                                  color: muted,
-                                ),
-                                items: categories
-                                    .map(
-                                      (category) => DropdownMenuItem(
-                                        value: category,
-                                        child: Text(category),
+                                      icon: Icon(
+                                        Icons.keyboard_arrow_down,
+                                        color: muted,
                                       ),
-                                    )
-                                    .toList(),
-                                onChanged: categories.isEmpty
-                                    ? null
-                                    : (value) => setState(() {
-                                        _selectedCategory = value;
-                                        if (isErrandCategory(value)) {
-                                          _modality = JobModality.errand;
-                                        }
-                                      }),
-                                validator: (value) =>
-                                    value == null ? 'Select a category' : null,
-                              );
-                            },
+                                      items: categories
+                                          .map(
+                                            (category) => DropdownMenuItem(
+                                              value: category,
+                                              child: Text(
+                                                category,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          )
+                                          .toList(),
+                                      onChanged: categories.isEmpty
+                                          ? null
+                                          : (value) => setState(() {
+                                              _selectedCategory = value;
+                                              if (isErrandCategory(value)) {
+                                                _modality = JobModality.errand;
+                                              }
+                                            }),
+                                      validator: (value) => value == null
+                                          ? 'Select a category'
+                                          : null,
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
                           ),
+                          if (!_isEditing) ...[
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 2,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _label('Needed workers', text),
+                                  _requiredWorkersField(field, border, text),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

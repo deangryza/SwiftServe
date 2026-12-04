@@ -22,6 +22,7 @@ import '../widgets/worker_nearby_location_panel.dart';
 import '../../../../shared/utils/job_location_utils.dart';
 import '../../../../shared/widgets/live_profile_avatar.dart';
 import '../../../../shared/widgets/account_rating_summary.dart';
+import '../../../../shared/widgets/staffing_summary.dart';
 import '../../../../shared/screens/reviews_screen.dart';
 import '../../../../shared/screens/swiftserve_settings_screen.dart';
 import '../../../client/presentation/screens/client_sections.dart';
@@ -1002,6 +1003,7 @@ class _WorkerRequestCard extends StatelessWidget {
                       serviceScheduleLabel(request),
                       style: TextStyle(color: palette.muted, fontSize: 12),
                     ),
+                    StaffingSummary(request: request, compact: true),
                     if (distanceLabel != null)
                       Text(
                         distanceLabel!,

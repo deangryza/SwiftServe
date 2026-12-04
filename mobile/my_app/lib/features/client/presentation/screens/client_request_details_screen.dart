@@ -10,6 +10,7 @@ import '../../../../shared/services/client_theme_controller.dart';
 import '../../../../shared/widgets/action_confirmation_dialog.dart';
 import '../../../../shared/widgets/live_profile_avatar.dart';
 import '../../../../shared/widgets/booking_details_cards.dart';
+import '../../../../shared/widgets/staffing_summary.dart';
 import '../../../../shared/screens/public_profile_screen.dart';
 import '../widgets/errand_tracking_map.dart';
 import '../widgets/post_location_map.dart';
@@ -62,7 +63,7 @@ class _ClientRequestDetailsScreenState
       context,
       title: 'Accept this worker?',
       message:
-          'Choose ${application.workerName} for this request? Other applications will be declined.',
+          'Accept ${application.workerName}? This fills one of ${_request.remainingWorkerPositions} remaining positions.',
       confirmLabel: 'Accept worker',
       icon: Icons.person_add_alt_1_rounded,
     );
@@ -76,7 +77,7 @@ class _ClientRequestDetailsScreenState
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${application.workerName} was selected.')),
+        SnackBar(content: Text('${application.workerName} was accepted.')),
       );
       Navigator.pop(context);
     } catch (error) {
@@ -286,10 +287,18 @@ class _ClientRequestDetailsScreenState
                         : 'Applied ${_formatDate(application.appliedAt!)}',
                   ),
                   trailing: FilledButton(
-                    onPressed: _saving
+                    onPressed:
+                        _saving ||
+                            request.remainingWorkerPositions == 0 ||
+                            application.status !=
+                                ServiceApplicationStatus.pending
                         ? null
                         : () => _acceptApplicant(application),
-                    child: const Text('Accept'),
+                    child: Text(
+                      application.status == ServiceApplicationStatus.accepted
+                          ? 'Accepted'
+                          : 'Accept',
+                    ),
                   ),
                 ),
               );
@@ -396,6 +405,8 @@ class ClientRequestDetailsContent extends StatelessWidget {
                         ),
                       const SizedBox(height: 16),
                       BookingFeeProgressCard(request: request),
+                      const SizedBox(height: 16),
+                      StaffingSummary(request: request),
                       if (request.modality.needsLocation) ...[
                         const SizedBox(height: 16),
                         BookingRouteCard(request: request),

@@ -6,6 +6,7 @@ const { addAudit, actorOf } = require('../services/adminAccessService');
 const { createDocumentService, publicDocument, documentEnvironment, liveDocument } = require('../services/documentSuitabilityService');
 const { sendLocalFile } = require('../services/verificationStorageService');
 const { rateLimit } = require('express-rate-limit');
+const { requireActiveAccount } = require('../services/accountSuspensionService');
 const service = createDocumentService({ db, audit: addAudit });
 const safe = fn => async (req, res) => { try { await fn(req, res); } catch (e) {
   res.status(e.status || 500).json({ code: e.status ? e.code : 'DOCUMENT_PROCESSING_ERROR',
@@ -22,6 +23,7 @@ user.use(async (req, res, next) => { try {
   if ((await auth.getUser(req.user.uid)).disabled) return res.sendStatus(401);
   next();
 } catch { res.sendStatus(401); } });
+user.use(requireActiveAccount({ db }));
 user.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
 user.get('/', safe(async (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ item: await service.get(req.user.uid) }); }));
 const image = uid => safe(async (req, res) => {

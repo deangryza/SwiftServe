@@ -23,6 +23,7 @@ import '../../../../shared/repositories/profile_repository.dart';
 import '../../../../shared/screens/public_profile_screen.dart';
 import '../../../../shared/widgets/action_confirmation_dialog.dart';
 import '../../../../shared/widgets/booking_details_cards.dart';
+import '../../../../shared/widgets/staffing_summary.dart';
 import '../../../../shared/services/device_location_service.dart';
 import '../../../../shared/services/rider_location_service.dart';
 import '../../../../shared/services/road_route_service.dart';
@@ -601,6 +602,8 @@ class _WorkerBookingDetailsBody extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               BookingFeeProgressCard(request: request),
+              const SizedBox(height: 16),
+              StaffingSummary(request: request),
               if (locationCard != null) ...[
                 const SizedBox(height: 16),
                 locationCard!,

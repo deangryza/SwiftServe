@@ -14,6 +14,7 @@ import '../../../../shared/widgets/action_confirmation_dialog.dart';
 import '../../../../shared/widgets/booking_details_cards.dart';
 import '../../../../shared/widgets/live_profile_avatar.dart';
 import '../../../../shared/widgets/worker_rating_summary.dart';
+import '../../../../shared/widgets/staffing_summary.dart';
 import '../widgets/conversation_ui.dart';
 import '../widgets/errand_tracking_map.dart';
 import 'client_request_details_screen.dart';
@@ -459,6 +460,7 @@ class _BookingCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: palette.muted, fontSize: 12),
                   ),
+                  StaffingSummary(request: request, compact: true),
                   Text(
                     'Booking: ${_dateRange(request)}',
                     style: TextStyle(color: palette.muted, fontSize: 12),
@@ -579,7 +581,7 @@ class _ClientWorkersFoundScreenState extends State<ClientWorkersFoundScreen> {
       context,
       title: 'Accept this worker?',
       message:
-          '${application.workerName} will be selected for ${request.title}. Other applications will no longer be available.',
+          '${application.workerName} will fill one of ${request.remainingWorkerPositions} remaining positions for ${request.title}.',
       confirmLabel: 'Accept worker',
       icon: Icons.person_add_alt_1_rounded,
     );
@@ -762,26 +764,6 @@ class _ApplicationsList extends StatelessWidget {
       }
       final normalizedQuery = query.trim().toLowerCase();
       var applications = snapshot.data!;
-      if (request.workerId != null) {
-        applications = applications
-            .where(
-              (application) =>
-                  application.workerId == request.workerId &&
-                  application.status == ServiceApplicationStatus.accepted,
-            )
-            .toList();
-        if (applications.isEmpty) {
-          applications = [
-            ServiceApplication(
-              workerId: request.workerId!,
-              workerName: request.workerName ?? 'Worker',
-              requestId: request.id,
-              clientId: request.clientId,
-              status: ServiceApplicationStatus.accepted,
-            ),
-          ];
-        }
-      }
       applications = applications
           .where(
             (application) =>
@@ -794,9 +776,9 @@ class _ApplicationsList extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(28),
             child: Text(
-              request.workerId == null
+              request.acceptedWorkersCount == 0
                   ? 'No workers have applied yet.'
-                  : 'The accepted worker could not be loaded.',
+                  : 'Accepted worker details could not be loaded.',
               textAlign: TextAlign.center,
               style: TextStyle(color: palette.muted),
             ),
@@ -834,12 +816,11 @@ class _ApplicationCard extends StatelessWidget {
   final bool saving;
   final VoidCallback onAccept;
 
-  bool get _accepted =>
-      request.workerId == application.workerId &&
-      application.status == ServiceApplicationStatus.accepted;
+  bool get _accepted => application.status == ServiceApplicationStatus.accepted;
 
   bool get _canAccept =>
       request.status == ServiceRequestStatus.pending &&
+      request.remainingWorkerPositions > 0 &&
       application.status == ServiceApplicationStatus.pending;
 
   @override
