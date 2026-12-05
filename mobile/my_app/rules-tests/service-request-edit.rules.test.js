@@ -66,6 +66,10 @@ after(async () => {
 async function seed(fields = {}) {
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
+    await setDoc(doc(db, 'users/client-1'), {
+      role: 'client',
+      verificationStatus: 'verified',
+    });
     await setDoc(doc(db, requestPath), { ...onsiteRequest, ...fields });
     await setDoc(doc(db, locationPath), exactLocation);
   });
