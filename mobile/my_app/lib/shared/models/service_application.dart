@@ -20,6 +20,10 @@ class ServiceApplication {
     required this.clientId,
     required this.status,
     this.appliedAt,
+    this.acceptedAt,
+    this.withdrawnAt,
+    this.cancelledAt,
+    this.completedAt,
     this.withdrawReason = '',
   });
 
@@ -29,6 +33,10 @@ class ServiceApplication {
   final String clientId;
   final ServiceApplicationStatus status;
   final DateTime? appliedAt;
+  final DateTime? acceptedAt;
+  final DateTime? withdrawnAt;
+  final DateTime? cancelledAt;
+  final DateTime? completedAt;
   final String withdrawReason;
 
   factory ServiceApplication.fromDocument(
@@ -42,6 +50,10 @@ class ServiceApplication {
       clientId: (data['clientId'] ?? '').toString(),
       status: ServiceApplicationStatus.fromWire(data['status']),
       appliedAt: (data['appliedAt'] as Timestamp?)?.toDate(),
+      acceptedAt: (data['acceptedAt'] as Timestamp?)?.toDate(),
+      withdrawnAt: (data['withdrawnAt'] as Timestamp?)?.toDate(),
+      cancelledAt: (data['cancelledAt'] as Timestamp?)?.toDate(),
+      completedAt: (data['completedAt'] as Timestamp?)?.toDate(),
       withdrawReason: (data['withdrawReason'] ?? '').toString(),
     );
   }

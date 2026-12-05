@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import '../../../../shared/widgets/simple_back_button.dart';
 import '../../../../shared/theme/app_theme.dart';
 
@@ -344,9 +345,9 @@ class _BookingList extends StatelessWidget {
             return request.title.toLowerCase().contains(normalizedQuery) ||
                 request.category.toLowerCase().contains(normalizedQuery) ||
                 request.location.toLowerCase().contains(normalizedQuery) ||
-                bookingStatusLabel(
-                  request.status,
-                ).toLowerCase().contains(normalizedQuery);
+                bookingStatusLabel(request.status)
+                    .toLowerCase()
+                    .contains(normalizedQuery);
           })
           .toList();
       requests.sort((left, right) {
@@ -768,25 +769,19 @@ class _ApplicationsList extends StatelessWidget {
       var applications = snapshot.data!
           .where((a) => a.status != ServiceApplicationStatus.withdrawn)
           .toList();
-      if (request.workerId != null) {
-        applications = applications
-            .where(
-              (application) =>
-                  application.workerId == request.workerId &&
-                  application.status == ServiceApplicationStatus.accepted,
-            )
-            .toList();
-        if (applications.isEmpty) {
-          applications = [
-            ServiceApplication(
-              workerId: request.workerId!,
-              workerName: request.workerName ?? 'Worker',
-              requestId: request.id,
-              clientId: request.clientId,
-              status: ServiceApplicationStatus.accepted,
-            ),
-          ];
-        }
+      // Legacy bookings may have an assigned worker but no application doc.
+      // Keep the other applicants visible when a post needs several workers.
+      if (request.workerId != null &&
+          !applications.any((a) => a.workerId == request.workerId)) {
+        applications.add(
+          ServiceApplication(
+            workerId: request.workerId!,
+            workerName: request.workerName ?? 'Worker',
+            requestId: request.id,
+            clientId: request.clientId,
+            status: ServiceApplicationStatus.accepted,
+          ),
+        );
       }
       applications = applications
           .where(
@@ -1055,9 +1050,8 @@ class _ClientBookingDetailsScreenState
         note: choice.note,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Request cancelled.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Request cancelled.')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

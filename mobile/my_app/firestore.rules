@@ -95,8 +95,9 @@ service cloud.firestore {
           'cancelledAt', 'ongoingAt', 'completedAt', 'modality',
           'dropoffLocation', 'dropoffAreaPosition', 'errandItems',
           'itemCostEstimate', 'distanceKm', 'errandStage', 'pickedUpAt',
-          'deliveringAt', 'updatedAt', 'cancelReason', 'cancelNote',
-          'cancelledBy'
+          'deliveringAt', 'updatedAt', 'requiredWorkers',
+          'acceptedWorkersCount', 'hiringStatus', 'lastAcceptedWorkerId',
+          'cancelReason', 'cancelNote', 'cancelledBy'
         ])
         && data.clientId is string
         && data.clientId.size() > 0
@@ -231,8 +232,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'requestId', 'clientId', 'workerId', 'workerName', 'status',
-          'appliedAt', 'reviewedAt', 'withdrawnAt', 'withdrawReason',
-          'withdrawNote'
+          'appliedAt', 'reviewedAt', 'acceptedAt', 'withdrawnAt',
+          'withdrawReason', 'withdrawNote'
         ])
         && data.requestId is string
         && data.requestId.size() > 0
@@ -249,6 +250,7 @@ service cloud.firestore {
         && data.status in ['pending', 'accepted', 'rejected', 'withdrawn']
         && data.appliedAt is timestamp
         && (!('reviewedAt' in data) || data.reviewedAt is timestamp)
+        && (!('acceptedAt' in data) || data.acceptedAt is timestamp)
         && (!('withdrawnAt' in data) || data.withdrawnAt is timestamp)
         && validOptionalString(data, 'withdrawReason', 100)
         && validOptionalString(data, 'withdrawNote', 300);
@@ -492,12 +494,15 @@ service cloud.firestore {
             'Found another worker', 'Schedule changed', 'No longer needed',
             'Price/budget issue', 'Worker not responding', 'Other'
           ]
+          && validOptionalString(request.resource.data, 'cancelNote', 300)
           && request.resource.data.cancelledBy == request.auth.uid
         ) || (
           self(resource.data.clientId)
           && resource.data.status == 'pending'
           && request.resource.data.status in ['pending', 'accepted']
           && request.resource.data.requiredWorkers is int
+          && request.resource.data.requiredWorkers >= 1
+          && request.resource.data.requiredWorkers <= 20
           // Capacity is immutable once set. A missing legacy field may be
           // initialized to the safe one-worker default with first acceptance.
           && (!('requiredWorkers' in resource.data)
@@ -513,14 +518,17 @@ service cloud.firestore {
               ? 'fully_staffed'
               : 'partially_filled')
           && request.resource.data.lastAcceptedWorkerId is string
+          && request.resource.data.lastAcceptedWorkerId.size() <= 128
           && request.resource.data.lastAcceptedWorkerId != resource.data.clientId
           && getAfter(/databases/$(database)/documents/service_requests/$(requestId)/applications/$(request.resource.data.lastAcceptedWorkerId)).data.status == 'accepted'
           && (
             (
               !('workerId' in resource.data)
               && request.resource.data.workerId is string
+              && request.resource.data.workerId.size() <= 128
               && request.resource.data.workerId != resource.data.clientId
               && request.resource.data.workerName is string
+              && request.resource.data.workerName.size() <= 120
               && request.resource.data.acceptedAt == request.time
               && request.resource.data.diff(resource.data).affectedKeys()
                 .hasOnly([
@@ -646,16 +654,27 @@ service cloud.firestore {
               get(/databases/$(database)/documents/service_requests/$(requestId)).data.clientId == request.auth.uid
               && request.resource.data.status in ['accepted', 'rejected']
               && request.resource.data.reviewedAt == request.time
-              && request.resource.data.diff(resource.data).affectedKeys()
-                .hasOnly(['status', 'reviewedAt'])
               && (
                 (
                   request.resource.data.status == 'accepted'
+                  && request.resource.data.acceptedAt == request.time
+                  && request.resource.data.diff(resource.data).affectedKeys()
+                    .hasOnly(['status', 'reviewedAt', 'acceptedAt'])
                   && eligibleWorkerId(workerId)
-                  && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.status == 'accepted'
-                  && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.workerId == workerId
+                  && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.status in ['pending', 'accepted']
+                  && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.acceptedWorkersCount
+                    == get(/databases/$(database)/documents/service_requests/$(requestId)).data.get('acceptedWorkersCount', 0) + 1
+                  && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.lastAcceptedWorkerId == workerId
+                  && (
+                    !('workerId' in get(/databases/$(database)/documents/service_requests/$(requestId)).data)
+                    ? getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.workerId == workerId
+                    : getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.workerId
+                      == get(/databases/$(database)/documents/service_requests/$(requestId)).data.workerId
+                  )
                 ) || (
                   request.resource.data.status == 'rejected'
+                  && request.resource.data.diff(resource.data).affectedKeys()
+                    .hasOnly(['status', 'reviewedAt'])
                   && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.status == 'accepted'
                   && getAfter(/databases/$(database)/documents/service_requests/$(requestId)).data.workerId != workerId
                 )
