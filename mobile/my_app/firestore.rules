@@ -436,6 +436,25 @@ service cloud.firestore {
         && request.resource.data.verificationStatus == resource.data.verificationStatus;
     }
 
+    // Portfolio images are worker supplied and are separate from private ID
+    // verification evidence. Clients can view them on the worker profile.
+    match /worker_portfolios/{uid}/items/{itemId} {
+      allow read: if activeAccount(request.auth.uid);
+      allow create: if self(uid) && activeAccount(uid)
+        && (get(/databases/$(database)/documents/users/$(uid)).data.get('role', '') == 'worker'
+          || get(/databases/$(database)/documents/users/$(uid)).data.get('roles', []).hasAny(['worker']))
+        && request.resource.data.keys().hasAll(['title', 'kind', 'storagePath', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['title', 'kind', 'storagePath', 'createdAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.kind in ['work', 'certificate']
+        && request.resource.data.storagePath == 'worker_portfolios/' + uid + '/' + itemId
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if self(uid) && activeAccount(uid);
+    }
+
     match /service_categories/{categoryId} {
       // Public so the registration form can list categories before sign-in.
       allow read: if true;

@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../utils/public_profile_location.dart';
 import '../widgets/account_rating_summary.dart';
 import '../widgets/live_profile_avatar.dart';
+import '../widgets/worker_portfolio.dart';
 import 'reviews_screen.dart';
 
 enum PublicProfileRole { client, worker }
@@ -238,7 +239,9 @@ class _ProfileView extends StatelessWidget {
                           if (verified)
                             _Badge(
                               icon: Icons.verified_rounded,
-                              label: role == PublicProfileRole.worker ? 'Worker access recorded' : 'Existing account status',
+                              label: role == PublicProfileRole.worker
+                                  ? 'Worker access recorded'
+                                  : 'Existing account status',
                             ),
                         ],
                       ),
@@ -287,6 +290,8 @@ class _ProfileView extends StatelessWidget {
                                   ],
                                 ),
                         ),
+                        const SizedBox(height: 14),
+                        WorkerPortfolio(workerId: userId),
                       ],
                       const SizedBox(height: 14),
                       _SectionCard(
