@@ -23,6 +23,7 @@ import '../../../../shared/utils/job_location_utils.dart';
 import '../../../../shared/widgets/live_profile_avatar.dart';
 import '../../../../shared/widgets/account_rating_summary.dart';
 import '../../../../shared/widgets/staffing_summary.dart';
+import '../../../../shared/widgets/worker_portfolio.dart';
 import '../../../../shared/screens/reviews_screen.dart';
 import '../../../../shared/screens/swiftserve_settings_screen.dart';
 import '../../../client/presentation/screens/client_sections.dart';
@@ -1815,6 +1816,8 @@ class _WorkerProfileView extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+              WorkerPortfolio(workerId: worker.id, editable: true),
               const SizedBox(height: 16),
               Material(
                 color: surface,
